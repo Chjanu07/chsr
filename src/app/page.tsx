@@ -5,6 +5,7 @@ import { RadarPreview } from "@/components/RadarPreview";
 import { LocateButton } from "@/components/LocateButton";
 import { DirectorySection } from "@/components/DirectorySection";
 import { TiersSection } from "@/components/TiersSection";
+import { HeroTagline } from "@/components/HeroTagline";
 import { ADVOCATES } from "@/data/advocates";
 import { SITE } from "@/lib/config";
 import { tiersOf } from "@/lib/geo";
@@ -30,16 +31,13 @@ export default function Home() {
           className="relative mx-auto grid min-h-[80vh] max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:py-24"
         >
           <div>
-            <p className="label-mono mb-6">UTTAR PRADESH • MAHARASHTRA • 300 KM ADVOCATE RADAR</p>
-            <h1 lang="hi" className="display text-6xl leading-[1.3] sm:text-7xl xl:text-8xl">
-              न्याय ही धर्म है
-            </h1>
+            <HeroTagline />
             <p className="display mt-6 text-2xl leading-snug text-ash sm:text-3xl">
               {SITE.tagline}
             </p>
             <p className="mt-8 max-w-md text-base leading-relaxed text-ash">
-              Locate advocates across District Courts, the Allahabad and Bombay High Courts and the
-              Supreme Court, ranked by distance from where you are.
+              Locate advocates across District Courts, the Allahabad, Bombay and Calcutta High
+              Courts and the Supreme Court, ranked by distance from where you are.
             </p>
             <div className="mt-10 flex flex-wrap gap-4">
               <LocateButton className="bg-white px-6 py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-black transition-opacity hover:opacity-85">

@@ -1,0 +1,77 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { SITE } from "@/lib/config";
+import type { StateName } from "@/types/lawyer";
+
+const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal"];
+
+const DEFAULT_TAGLINE = { text: "न्याय ही धर्म है", lang: "hi" };
+
+const TAGLINES: Record<StateName, { text: string; lang: string }> = {
+  "Uttar Pradesh": { text: "धर्मो रक्षति रक्षित", lang: "sa" },
+  Maharashtra: { text: "न्याय हाच धर्म", lang: "mr" },
+  "West Bengal": { text: "ন্যায়ই ধর্ম", lang: "bn" },
+};
+
+export function HeroTagline() {
+  const [selected, setSelected] = useState<StateName | null>(null);
+
+  useEffect(() => {
+    const onState = (e: Event) => {
+      const next = (e as CustomEvent<StateName>).detail;
+      if (next && STATES.includes(next)) setSelected(next);
+    };
+    window.addEventListener("chsr:state", onState);
+    return () => window.removeEventListener("chsr:state", onState);
+  }, []);
+
+  const choose = (s: StateName) => {
+    setSelected(s);
+    window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: s }));
+  };
+
+  const current = selected ? TAGLINES[selected] : DEFAULT_TAGLINE;
+
+  return (
+    <>
+      <div
+        role="group"
+        aria-label="Select state"
+        className="label-mono mb-6 flex flex-wrap items-center gap-x-2.5 gap-y-2"
+      >
+        {STATES.map((s) => {
+          const active = selected === s;
+          return (
+            <span key={s} className="inline-flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => choose(s)}
+                aria-pressed={active}
+                className={`cursor-pointer uppercase transition-colors ${
+                  active
+                    ? "text-white underline underline-offset-4"
+                    : "text-white/60 hover:text-white"
+                }`}
+              >
+                {s}
+              </button>
+              <span aria-hidden="true" className="text-white/35">
+                •
+              </span>
+            </span>
+          );
+        })}
+        <span className="text-white/60">{SITE.maxRadiusKm} KM ADVOCATE RADAR</span>
+      </div>
+
+      <h1
+        key={current.text}
+        lang={current.lang}
+        className="display text-6xl leading-[1.3] sm:text-7xl xl:text-8xl"
+      >
+        {current.text}
+      </h1>
+    </>
+  );
+}

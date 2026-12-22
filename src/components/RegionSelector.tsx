@@ -3,6 +3,7 @@
 import { MapPin } from "lucide-react";
 import { DISTRICT_LABEL, DISTRICT_NAMES, KEY_HUBS } from "@/data/up-districts";
 import { MH_CITY_NAMES, MH_KEY_HUBS } from "@/data/mh-cities";
+import { WB_CITY_NAMES, WB_KEY_HUBS } from "@/data/wb-cities";
 import type { StateName } from "@/types/lawyer";
 
 interface Props {
@@ -13,8 +14,9 @@ interface Props {
 
 export function RegionSelector({ state, selected, onSelect }: Props) {
   const isUP = state === "Uttar Pradesh";
-  const hubs: readonly string[] = isUP ? KEY_HUBS : MH_KEY_HUBS;
-  const all: string[] = isUP ? DISTRICT_NAMES : MH_CITY_NAMES;
+  const isMH = state === "Maharashtra";
+  const hubs: readonly string[] = isUP ? KEY_HUBS : isMH ? MH_KEY_HUBS : WB_KEY_HUBS;
+  const all: string[] = isUP ? DISTRICT_NAMES : isMH ? MH_CITY_NAMES : WB_CITY_NAMES;
   const label = (d: string) => (isUP ? (DISTRICT_LABEL[d] ?? d) : d);
 
   return (
@@ -45,11 +47,21 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
       <select
         value={selected && all.includes(selected) ? selected : ""}
         onChange={(e) => e.target.value && onSelect(e.target.value)}
-        aria-label={isUP ? "Select any of the 75 Uttar Pradesh districts" : "Select a Maharashtra city"}
+        aria-label={
+          isUP
+            ? "Select any of the 75 Uttar Pradesh districts"
+            : isMH
+              ? "Select a Maharashtra city"
+              : "Select a West Bengal city"
+        }
         className="glass w-full px-4 py-3 font-mono text-xs uppercase tracking-[0.12em] text-white outline-none focus:border-white/60"
       >
         <option value="" className="bg-black">
-          {isUP ? "All 75 districts of Uttar Pradesh…" : "More Maharashtra cities…"}
+          {isUP
+            ? "All 75 districts of Uttar Pradesh…"
+            : isMH
+              ? "More Maharashtra cities…"
+              : "More West Bengal cities…"}
         </option>
         {all.map((d) => (
           <option key={d} value={d} className="bg-black">

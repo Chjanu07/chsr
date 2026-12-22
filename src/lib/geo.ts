@@ -20,9 +20,10 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-/** Rough bounding boxes, used only to detect which state a live location is in */
+/** Rough non-overlapping bounding boxes, used only to detect which state a live location is in */
 export const UP_BOUNDS = { minLat: 23.8, maxLat: 30.5, minLng: 77.0, maxLng: 84.7 };
 export const MH_BOUNDS = { minLat: 15.6, maxLat: 22.1, minLng: 72.6, maxLng: 80.9 };
+export const WB_BOUNDS = { minLat: 21.5, maxLat: 27.3, minLng: 85.8, maxLng: 89.9 };
 
 type Bounds = typeof UP_BOUNDS;
 const inside = (c: Coordinates, b: Bounds) =>
@@ -35,6 +36,7 @@ export function isInsideUP(c: Coordinates): boolean {
 export function stateOf(c: Coordinates): StateName | null {
   if (inside(c, UP_BOUNDS)) return "Uttar Pradesh";
   if (inside(c, MH_BOUNDS)) return "Maharashtra";
+  if (inside(c, WB_BOUNDS)) return "West Bengal";
   return null;
 }
 
@@ -74,17 +76,23 @@ export function tiersOf(l: Lawyer): CourtTier[] {
   return [l.courtType];
 }
 
-/** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Lucknow District Court" */
+/** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Kolkata Principal Seat" */
 export function benchLabel(l: Lawyer): string | null {
   if (!l.coordinates) return null;
   if (l.courtType === "District Court") return `${l.locationDistrict} District Court`;
+  if (l.courtType === "Supreme Court") return "Supreme Court of India";
   if (l.state === "Uttar Pradesh") {
     if (l.locationDistrict === "Prayagraj") return "Prayagraj Bench";
     if (l.locationDistrict === "Lucknow") return "Lucknow Bench";
     return l.locationDistrict;
   }
-  if (l.locationDistrict === "Mumbai") return "Mumbai Principal Seat";
-  if (l.locationDistrict === "Nagpur") return "Nagpur Bench";
-  if (l.locationDistrict === "Aurangabad") return "Aurangabad Bench";
+  if (l.state === "Maharashtra") {
+    if (l.locationDistrict === "Mumbai") return "Mumbai Principal Seat";
+    if (l.locationDistrict === "Nagpur") return "Nagpur Bench";
+    if (l.locationDistrict === "Aurangabad") return "Aurangabad Bench";
+    return l.locationDistrict;
+  }
+  if (l.locationDistrict === "Kolkata") return "Kolkata Principal Seat";
+  if (l.locationDistrict === "Jalpaiguri") return "Jalpaiguri Circuit Bench";
   return l.locationDistrict;
 }

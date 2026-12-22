@@ -1,6 +1,7 @@
 import type { Coordinates, CourtType, Lawyer, StateName } from "@/types/lawyer";
 import { HC_BENCHES, coordsFor } from "@/data/up-districts";
 import { MH_BENCHES, mhCoordsFor } from "@/data/mh-cities";
+import { WB_BENCHES, wbCoordsFor } from "@/data/wb-cities";
 
 /** One advocate as a compact row. null = not in the sheet -> UI shows "Available soon" */
 export type Row = [
@@ -19,25 +20,32 @@ export function build(row: Row, id: string, state: StateName): Lawyer {
   const [name, years, enrolmentYear, court, enrolmentNo, district, notes, source, locality = null] =
     row;
 
-  const courtType: CourtType = court.includes("Supreme")
-    ? "High Court / Supreme Court"
-    : court === "District / High Court"
-      ? "District Court / High Court"
-      : court.startsWith("District")
-        ? "District Court"
-        : "High Court";
+  const courtType: CourtType =
+    court.includes("Supreme") && court.includes("High Court")
+      ? "High Court / Supreme Court"
+      : court.includes("Supreme")
+        ? "Supreme Court"
+        : court === "District / High Court"
+          ? "District Court / High Court"
+          : court.startsWith("District")
+            ? "District Court"
+            : "High Court";
 
-  const hasHighCourt = courtType !== "District Court";
+  const hasHighCourt = courtType !== "District Court" && courtType !== "Supreme Court";
   let coordinates: Coordinates | null;
   if (state === "Uttar Pradesh") {
     if (hasHighCourt && district === "Prayagraj") coordinates = HC_BENCHES["Allahabad High Court (Prayagraj)"];
     else if (hasHighCourt && district === "Lucknow") coordinates = HC_BENCHES["Allahabad High Court (Lucknow Bench)"];
     else coordinates = coordsFor(district);
-  } else {
+  } else if (state === "Maharashtra") {
     if (hasHighCourt && district === "Mumbai") coordinates = MH_BENCHES["Bombay High Court (Mumbai)"];
     else if (hasHighCourt && district === "Nagpur") coordinates = MH_BENCHES["Bombay High Court (Nagpur Bench)"];
     else if (hasHighCourt && district === "Aurangabad") coordinates = MH_BENCHES["Bombay High Court (Aurangabad Bench)"];
     else coordinates = mhCoordsFor(district);
+  } else {
+    if (hasHighCourt && district === "Kolkata") coordinates = WB_BENCHES["Calcutta High Court (Kolkata)"];
+    else if (hasHighCourt && district === "Jalpaiguri") coordinates = WB_BENCHES["Calcutta High Court (Jalpaiguri Circuit Bench)"];
+    else coordinates = wbCoordsFor(district);
   }
 
   return {
@@ -54,6 +62,7 @@ export function build(row: Row, id: string, state: StateName): Lawyer {
     coordinates,
     designationNotes: notes,
     source,
-    officialSource: /^(AHC|BHC)/.test(source) || source.includes("Bar Council"),
+    officialSource:
+      /^(AHC|BHC|CHC)/.test(source) || source.includes("Bar Council") || source.includes("CHC panel"),
   };
 }

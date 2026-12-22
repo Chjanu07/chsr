@@ -5,6 +5,7 @@ import { LocateFixed, Search, X } from "lucide-react";
 import { ADVOCATES } from "@/data/advocates";
 import { DISTRICT_LABEL, UP_DISTRICTS } from "@/data/up-districts";
 import { MH_CITIES } from "@/data/mh-cities";
+import { WB_CITIES } from "@/data/wb-cities";
 import { SITE } from "@/lib/config";
 import { practiceYears, stateOf, tiersOf, withDistance } from "@/lib/geo";
 import type {
@@ -16,10 +17,11 @@ import type {
 import { AdvocateCard } from "@/components/AdvocateCard";
 import { RegionSelector } from "@/components/RegionSelector";
 
-const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra"];
+const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal"];
 const COUNTS: Record<StateName, number> = {
   "Uttar Pradesh": ADVOCATES.filter((l) => l.state === "Uttar Pradesh").length,
   Maharashtra: ADVOCATES.filter((l) => l.state === "Maharashtra").length,
+  "West Bengal": ADVOCATES.filter((l) => l.state === "West Bengal").length,
 };
 const COURT_FILTERS: CourtFilter[] = ["All", "District Court", "High Court", "Supreme Court"];
 const EXPERIENCE = [
@@ -73,14 +75,20 @@ export function DirectorySection() {
   const [sort, setSort] = useState<"distance" | "experience">("experience");
   const [shown, setShown] = useState(PAGE_SIZE);
 
-  const switchState = (s: StateName) => {
-    if (s === state) return;
-    setState(s);
-    setOrigin(null);
-    setDistrict("All");
-    setGeoMsg("");
-    setSort("experience");
-  };
+  const switchState = useCallback(
+    (s: StateName, broadcast = true) => {
+      if (s === state) return;
+      setState(s);
+      setOrigin(null);
+      setDistrict("All");
+      setGeoMsg("");
+      setSort("experience");
+      if (broadcast) {
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: s }));
+      }
+    },
+    [state],
+  );
 
   const locate = useCallback(() => {
     if (!navigator.geolocation) {
@@ -94,7 +102,7 @@ export function DirectorySection() {
         const st = stateOf(coords);
         if (!st) {
           setGeoMsg(
-            "You appear to be outside Uttar Pradesh and Maharashtra. Search covers these two states for now. Choose a place below.",
+            "You appear to be outside Uttar Pradesh, Maharashtra, and West Bengal. Search covers these three states for now. Choose a place below.",
           );
           return;
         }
@@ -120,11 +128,28 @@ export function DirectorySection() {
     return () => window.removeEventListener("chsr:locate", locate);
   }, [locate]);
 
+  useEffect(() => {
+    const onState = (e: Event) => {
+      const next = (e as CustomEvent<StateName>).detail;
+      if (next && STATES.includes(next)) switchState(next, false);
+    };
+    window.addEventListener("chsr:state", onState);
+    return () => window.removeEventListener("chsr:state", onState);
+  }, [switchState]);
+
   const pickPlace = (name: string) => {
-    const isUP = state === "Uttar Pradesh";
-    const coords = (isUP ? UP_DISTRICTS : MH_CITIES)[name];
+    const coords =
+      state === "Uttar Pradesh"
+        ? UP_DISTRICTS[name]
+        : state === "Maharashtra"
+          ? MH_CITIES[name]
+          : WB_CITIES[name];
     if (!coords) return;
-    setOrigin({ key: name, label: isUP ? (DISTRICT_LABEL[name] ?? name) : name, coords });
+    setOrigin({
+      key: name,
+      label: state === "Uttar Pradesh" ? (DISTRICT_LABEL[name] ?? name) : name,
+      coords,
+    });
     setSort("distance");
     setGeoMsg("");
   };
@@ -190,7 +215,7 @@ export function DirectorySection() {
   return (
     <section id="directory" className="relative scroll-mt-24 border-t border-hairline">
       <div className="mx-auto max-w-7xl px-6 py-20">
-        <p className="label-mono mb-4">ADVOCATE DIRECTORY • UTTAR PRADESH &amp; MAHARASHTRA</p>
+        <p className="label-mono mb-4">ADVOCATE DIRECTORY • UP, MAHARASHTRA &amp; WEST BENGAL</p>
         <h2 className="display text-4xl leading-tight sm:text-5xl">Find advocates near you</h2>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ash">
           Listings are compiled from public High Court rolls and bar council lists. Inclusion is
@@ -339,6 +364,20 @@ export function DirectorySection() {
             </button>
           </div>
         </div>
+
+        {state === "Maharashtra" && (
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+            Bombay High Court public rolls redact enrolment years (MAH/XXXX/XXXX), and Senior
+            Advocate / Bar Council notifications do not publish enrolment numbers.
+          </p>
+        )}
+
+        {state === "West Bengal" && (
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+            Includes Calcutta High Court Senior Advocates (Nov 2024), CHC panel members, and
+            Supreme Court practitioners. Enrolment numbers are shown where publicly listed.
+          </p>
+        )}
 
         {origin && unplaced > 0 && (
           <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">

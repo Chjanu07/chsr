@@ -11,13 +11,13 @@ export function TiersSection({ counts }: { counts: Counts }) {
     {
       name: "District Court",
       count: counts.district,
-      body: "District & Sessions Courts across Uttar Pradesh and Maharashtra.",
+      body: "District & Sessions Courts across Uttar Pradesh, Maharashtra, and West Bengal.",
       soon: true,
     },
     {
       name: "High Court",
       count: counts.high,
-      body: "Allahabad High Court (Prayagraj and Lucknow) and Bombay High Court (Mumbai, Nagpur, Aurangabad).",
+      body: "Allahabad High Court (Prayagraj, Lucknow), Bombay High Court (Mumbai, Nagpur, Aurangabad), and Calcutta High Court (Kolkata, Jalpaiguri).",
       soon: false,
     },
     {
