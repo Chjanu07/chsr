@@ -1,28 +1,19 @@
-import type { Coordinates, CourtType, Lawyer } from "@/types/lawyer";
-import { HC_BENCHES, coordsFor } from "@/data/up-districts";
+import type { Lawyer } from "@/types/lawyer";
+import { build, type Row } from "@/data/build";
+import { ROWS_UP_2 } from "@/data/advocates-up-2";
+import { ROWS_MH } from "@/data/advocates-mh";
 
 /**
- * Source: UP_Lawyers_Directory_Sample.xlsx (sheet "UP High Court Advocates").
+ * Sources: UP_Lawyers_Directory_Sample.xlsx (41), UP_Lawyers_Directory_Sample-2.xlsx (+50),
+ * Maharashtra_Lawyers_Sample_Top40.xlsx (40).
  * null = not in the sheet -> the UI shows "Available soon".
- * To add or fix records, edit the rows below (or use the importer in Step 11).
  */
 const S_SENIOR = "AHC Senior List May 2025";
 const S_NOV25 = "AHC Notification 05.11.2025";
 const S_ROLL_A = "AHC Roll of Advocates Part-A";
 const S_ROLL_B = "AHC Lucknow Bench Roll Part-B";
 
-type Row = [
-  name: string,
-  years: number | string | null,
-  enrolmentYear: number | null,
-  court: string,
-  enrolmentNo: string | null,
-  district: string,
-  notes: string | null,
-  source: string,
-];
-
-const ROWS: Row[] = [
+const ROWS_UP_1: Row[] = [
   ["S. C. Maheshwari", "40+", null, "High Court (Allahabad)", null, "Prayagraj", "Senior Advocate", S_SENIOR],
   ["Sudhir Chand Agarwal", 62, 1964, "High Court (Allahabad)", "9827/1964", "Prayagraj", "Senior Advocate (designated 1987)", S_SENIOR],
   ["Rakesh Dwivedi", 51, 1975, "High Court (Allahabad)", "1746/1975", "Prayagraj", "Senior Advocate", S_SENIOR],
@@ -66,38 +57,10 @@ const ROWS: Row[] = [
   ["Adarsh Mahendra", 17, 2009, "District Court (Lucknow area)", "UP B06204/09", "Lucknow", "Empanelled advocate", "Public empanelment list"],
 ];
 
-function build(row: Row, index: number): Lawyer {
-  const [name, years, enrolmentYear, court, enrolmentNo, district, notes, source] = row;
+const pad = (n: number) => String(n).padStart(3, "0");
 
-  const courtType: CourtType = court.includes("Supreme")
-    ? "High Court / Supreme Court"
-    : court.startsWith("District")
-      ? "District Court"
-      : "High Court";
-
-  let coordinates: Coordinates | null;
-  if (courtType !== "District Court" && district === "Prayagraj") {
-    coordinates = HC_BENCHES["Allahabad High Court (Prayagraj)"];
-  } else if (courtType !== "District Court" && district === "Lucknow") {
-    coordinates = HC_BENCHES["Allahabad High Court (Lucknow Bench)"];
-  } else {
-    coordinates = coordsFor(district);
-  }
-
-  return {
-    id: `up-${String(index + 1).padStart(3, "0")}`,
-    lawyerName: name,
-    yearsOfPractice: years,
-    enrolmentYear,
-    courtType,
-    courtBenchDetail: court,
-    enrolmentNumber: enrolmentNo,
-    locationDistrict: district,
-    coordinates,
-    designationNotes: notes,
-    source,
-    officialSource: source.startsWith("AHC") || source.includes("Bar Council"),
-  };
-}
-
-export const ADVOCATES: Lawyer[] = ROWS.map(build);
+export const ADVOCATES: Lawyer[] = [
+  ...ROWS_UP_1.map((r, i) => build(r, `up-${pad(i + 1)}`, "Uttar Pradesh")),
+  ...ROWS_UP_2.map((r, i) => build(r, `up-${pad(ROWS_UP_1.length + i + 1)}`, "Uttar Pradesh")),
+  ...ROWS_MH.map((r, i) => build(r, `mh-${pad(i + 1)}`, "Maharashtra")),
+];

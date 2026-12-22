@@ -30,7 +30,7 @@ export default function Home() {
           className="relative mx-auto grid min-h-[80vh] max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:py-24"
         >
           <div>
-            <p className="label-mono mb-6">UTTAR PRADESH • 300 KM ADVOCATE RADAR</p>
+            <p className="label-mono mb-6">UTTAR PRADESH • MAHARASHTRA • 300 KM ADVOCATE RADAR</p>
             <h1 lang="hi" className="display text-6xl leading-[1.3] sm:text-7xl xl:text-8xl">
               न्याय ही धर्म है
             </h1>
@@ -38,7 +38,7 @@ export default function Home() {
               {SITE.tagline}
             </p>
             <p className="mt-8 max-w-md text-base leading-relaxed text-ash">
-              Locate advocates across District Courts, the Allahabad High Court and the
+              Locate advocates across District Courts, the Allahabad and Bombay High Courts and the
               Supreme Court, ranked by distance from where you are.
             </p>
             <div className="mt-10 flex flex-wrap gap-4">

@@ -33,7 +33,7 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "CH & SR LLP — Advocate Radar | Uttar Pradesh",
   description:
-    "Find advocates within your radius across Uttar Pradesh. District Court, High Court and Supreme Court representation.",
+    "Find advocates within your radius across Uttar Pradesh and Maharashtra. District Court, High Court and Supreme Court representation.",
 };
 
 export const viewport: Viewport = {

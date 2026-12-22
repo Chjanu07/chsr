@@ -2,20 +2,28 @@
 
 import { MapPin } from "lucide-react";
 import { DISTRICT_LABEL, DISTRICT_NAMES, KEY_HUBS } from "@/data/up-districts";
+import { MH_CITY_NAMES, MH_KEY_HUBS } from "@/data/mh-cities";
+import type { StateName } from "@/types/lawyer";
 
 interface Props {
+  state: StateName;
   selected: string | null;
-  onSelect: (district: string) => void;
+  onSelect: (place: string) => void;
 }
 
-export function UPDistrictSelector({ selected, onSelect }: Props) {
+export function RegionSelector({ state, selected, onSelect }: Props) {
+  const isUP = state === "Uttar Pradesh";
+  const hubs: readonly string[] = isUP ? KEY_HUBS : MH_KEY_HUBS;
+  const all: string[] = isUP ? DISTRICT_NAMES : MH_CITY_NAMES;
+  const label = (d: string) => (isUP ? (DISTRICT_LABEL[d] ?? d) : d);
+
   return (
     <div>
       <p className="label-mono mb-3 flex items-center gap-2">
-        <MapPin size={12} strokeWidth={1.5} /> Or choose your district
+        <MapPin size={12} strokeWidth={1.5} /> Or choose your {isUP ? "district" : "city"}
       </p>
       <div className="mb-3 flex flex-wrap gap-2">
-        {KEY_HUBS.map((d) => {
+        {hubs.map((d) => {
           const active = selected === d;
           return (
             <button
@@ -29,23 +37,23 @@ export function UPDistrictSelector({ selected, onSelect }: Props) {
                   : "border-white/25 text-white/70 hover:border-white hover:text-white"
               }`}
             >
-              {DISTRICT_LABEL[d] ?? d}
+              {label(d)}
             </button>
           );
         })}
       </div>
       <select
-        value={selected && DISTRICT_NAMES.includes(selected) ? selected : ""}
+        value={selected && all.includes(selected) ? selected : ""}
         onChange={(e) => e.target.value && onSelect(e.target.value)}
-        aria-label="Select any of the 75 Uttar Pradesh districts"
+        aria-label={isUP ? "Select any of the 75 Uttar Pradesh districts" : "Select a Maharashtra city"}
         className="glass w-full px-4 py-3 font-mono text-xs uppercase tracking-[0.12em] text-white outline-none focus:border-white/60"
       >
         <option value="" className="bg-black">
-          All 75 districts of Uttar Pradesh…
+          {isUP ? "All 75 districts of Uttar Pradesh…" : "More Maharashtra cities…"}
         </option>
-        {DISTRICT_NAMES.map((d) => (
+        {all.map((d) => (
           <option key={d} value={d} className="bg-black">
-            {DISTRICT_LABEL[d] ?? d}
+            {label(d)}
           </option>
         ))}
       </select>

@@ -4,6 +4,7 @@ import type {
   CourtTier,
   Lawyer,
   LawyerWithDistance,
+  StateName,
 } from "@/types/lawyer";
 
 const EARTH_RADIUS_KM = 6371.0088;
@@ -19,14 +20,22 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-/** Rough bounding box of Uttar Pradesh, used to validate a live location */
+/** Rough bounding boxes, used only to detect which state a live location is in */
 export const UP_BOUNDS = { minLat: 23.8, maxLat: 30.5, minLng: 77.0, maxLng: 84.7 };
+export const MH_BOUNDS = { minLat: 15.6, maxLat: 22.1, minLng: 72.6, maxLng: 80.9 };
+
+type Bounds = typeof UP_BOUNDS;
+const inside = (c: Coordinates, b: Bounds) =>
+  c.lat >= b.minLat && c.lat <= b.maxLat && c.lng >= b.minLng && c.lng <= b.maxLng;
 
 export function isInsideUP(c: Coordinates): boolean {
-  return (
-    c.lat >= UP_BOUNDS.minLat && c.lat <= UP_BOUNDS.maxLat &&
-    c.lng >= UP_BOUNDS.minLng && c.lng <= UP_BOUNDS.maxLng
-  );
+  return inside(c, UP_BOUNDS);
+}
+
+export function stateOf(c: Coordinates): StateName | null {
+  if (inside(c, UP_BOUNDS)) return "Uttar Pradesh";
+  if (inside(c, MH_BOUNDS)) return "Maharashtra";
+  return null;
 }
 
 export function withDistance(lawyers: Lawyer[], origin: Coordinates): LawyerWithDistance[] {
@@ -61,14 +70,21 @@ export function practiceLabel(l: Lawyer): string | null {
 /** Which court tiers an advocate appears under */
 export function tiersOf(l: Lawyer): CourtTier[] {
   if (l.courtType === "High Court / Supreme Court") return ["High Court", "Supreme Court"];
+  if (l.courtType === "District Court / High Court") return ["District Court", "High Court"];
   return [l.courtType];
 }
 
-/** e.g. "Prayagraj Bench", "Lucknow Bench", "Lucknow District Court" */
+/** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Lucknow District Court" */
 export function benchLabel(l: Lawyer): string | null {
   if (!l.coordinates) return null;
   if (l.courtType === "District Court") return `${l.locationDistrict} District Court`;
-  if (l.locationDistrict === "Prayagraj") return "Prayagraj Bench";
-  if (l.locationDistrict === "Lucknow") return "Lucknow Bench";
+  if (l.state === "Uttar Pradesh") {
+    if (l.locationDistrict === "Prayagraj") return "Prayagraj Bench";
+    if (l.locationDistrict === "Lucknow") return "Lucknow Bench";
+    return l.locationDistrict;
+  }
+  if (l.locationDistrict === "Mumbai") return "Mumbai Principal Seat";
+  if (l.locationDistrict === "Nagpur") return "Nagpur Bench";
+  if (l.locationDistrict === "Aurangabad") return "Aurangabad Bench";
   return l.locationDistrict;
 }

@@ -11,13 +11,13 @@ export function TiersSection({ counts }: { counts: Counts }) {
     {
       name: "District Court",
       count: counts.district,
-      body: "UP District & Sessions Courts across all 75 districts.",
+      body: "District & Sessions Courts across Uttar Pradesh and Maharashtra.",
       soon: true,
     },
     {
       name: "High Court",
       count: counts.high,
-      body: "High Court of Judicature at Allahabad: Principal Bench Prayagraj and Lucknow Bench.",
+      body: "Allahabad High Court (Prayagraj and Lucknow) and Bombay High Court (Mumbai, Nagpur, Aurangabad).",
       soon: false,
     },
     {

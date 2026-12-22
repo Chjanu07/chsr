@@ -30,7 +30,7 @@ export function Footer() {
         <div>
           <Logo />
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-ash">
-            A next-generation advocate radar for Uttar Pradesh. Find verified representation
+            A next-generation advocate radar for Uttar Pradesh and Maharashtra. Find representation
             within your radius.
           </p>
         </div>

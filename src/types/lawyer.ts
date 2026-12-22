@@ -1,8 +1,11 @@
+export type StateName = "Uttar Pradesh" | "Maharashtra";
+
 export type CourtType =
   | "District Court"
   | "High Court"
   | "Supreme Court"
-  | "High Court / Supreme Court";
+  | "High Court / Supreme Court"
+  | "District Court / High Court";
 
 export type CourtTier = "District Court" | "High Court" | "Supreme Court";
 export type CourtFilter = "All" | CourtTier;
@@ -14,17 +17,19 @@ export interface Coordinates {
 
 export interface Lawyer {
   id: string;
+  state: StateName;
   lawyerName: string;
   yearsOfPractice: number | string | null; // 41, "40+" or null (unknown)
   enrolmentYear: number | null;
   courtType: CourtType;
   courtBenchDetail: string;
   enrolmentNumber: string | null;
-  locationDistrict: string;
-  coordinates: Coordinates | null; // null = district not known yet
+  locationDistrict: string; // equals the state name when the city is not known yet
+  locality: string | null; // e.g. "Nariman Point"
+  coordinates: Coordinates | null;
   designationNotes: string | null;
   source: string;
-  officialSource: boolean; // true when the source is an official public roll / bar list
+  officialSource: boolean;
 }
 
 export interface LawyerWithDistance extends Lawyer {

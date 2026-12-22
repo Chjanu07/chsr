@@ -4,12 +4,23 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { LocateFixed, Search, X } from "lucide-react";
 import { ADVOCATES } from "@/data/advocates";
 import { DISTRICT_LABEL, UP_DISTRICTS } from "@/data/up-districts";
+import { MH_CITIES } from "@/data/mh-cities";
 import { SITE } from "@/lib/config";
-import { isInsideUP, practiceYears, tiersOf, withDistance } from "@/lib/geo";
-import type { Coordinates, CourtFilter, LawyerWithDistance } from "@/types/lawyer";
+import { practiceYears, stateOf, tiersOf, withDistance } from "@/lib/geo";
+import type {
+  Coordinates,
+  CourtFilter,
+  LawyerWithDistance,
+  StateName,
+} from "@/types/lawyer";
 import { AdvocateCard } from "@/components/AdvocateCard";
-import { UPDistrictSelector } from "@/components/UPDistrictSelector";
+import { RegionSelector } from "@/components/RegionSelector";
 
+const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra"];
+const COUNTS: Record<StateName, number> = {
+  "Uttar Pradesh": ADVOCATES.filter((l) => l.state === "Uttar Pradesh").length,
+  Maharashtra: ADVOCATES.filter((l) => l.state === "Maharashtra").length,
+};
 const COURT_FILTERS: CourtFilter[] = ["All", "District Court", "High Court", "Supreme Court"];
 const EXPERIENCE = [
   { label: "All", value: 0 },
@@ -18,10 +29,9 @@ const EXPERIENCE = [
   { label: "30+ Yrs", value: 30 },
 ];
 const PAGE_SIZE = 12;
-const DISTRICTS = Array.from(new Set(ADVOCATES.map((l) => l.locationDistrict))).sort();
 
 interface Origin {
-  key: string; // district name or "live"
+  key: string; // place name or "live"
   label: string;
   coords: Coordinates;
 }
@@ -52,6 +62,7 @@ function Pill({
 }
 
 export function DirectorySection() {
+  const [state, setState] = useState<StateName>("Uttar Pradesh");
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [geoMsg, setGeoMsg] = useState("");
   const [radius, setRadius] = useState<number>(SITE.defaultRadiusKm);
@@ -62,30 +73,42 @@ export function DirectorySection() {
   const [sort, setSort] = useState<"distance" | "experience">("experience");
   const [shown, setShown] = useState(PAGE_SIZE);
 
+  const switchState = (s: StateName) => {
+    if (s === state) return;
+    setState(s);
+    setOrigin(null);
+    setDistrict("All");
+    setGeoMsg("");
+    setSort("experience");
+  };
+
   const locate = useCallback(() => {
     if (!navigator.geolocation) {
-      setGeoMsg("Location is not supported in this browser. Choose your district below.");
+      setGeoMsg("Location is not supported in this browser. Choose a place below.");
       return;
     }
     setGeoMsg("Locating…");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        if (!isInsideUP(coords)) {
+        const st = stateOf(coords);
+        if (!st) {
           setGeoMsg(
-            "You appear to be outside Uttar Pradesh. Search is limited to UP for now. Choose a district below.",
+            "You appear to be outside Uttar Pradesh and Maharashtra. Search covers these two states for now. Choose a place below.",
           );
           return;
         }
+        setState(st);
+        setDistrict("All");
         setOrigin({ key: "live", label: "Your live location", coords });
         setSort("distance");
-        setGeoMsg("Live location active.");
+        setGeoMsg(`Live location active • ${st}`);
       },
       (err) =>
         setGeoMsg(
           err.code === 1
-            ? "Location permission was denied. Choose your district below."
-            : "Could not read your location. Choose your district below.",
+            ? "Location permission was denied. Choose a place below."
+            : "Could not read your location. Choose a place below.",
         ),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
     );
@@ -97,22 +120,32 @@ export function DirectorySection() {
     return () => window.removeEventListener("chsr:locate", locate);
   }, [locate]);
 
-  const pickDistrict = (name: string) => {
-    const coords = UP_DISTRICTS[name];
+  const pickPlace = (name: string) => {
+    const isUP = state === "Uttar Pradesh";
+    const coords = (isUP ? UP_DISTRICTS : MH_CITIES)[name];
     if (!coords) return;
-    setOrigin({ key: name, label: DISTRICT_LABEL[name] ?? name, coords });
+    setOrigin({ key: name, label: isUP ? (DISTRICT_LABEL[name] ?? name) : name, coords });
     setSort("distance");
     setGeoMsg("");
   };
+
+  const districts = useMemo(() => {
+    const set = Array.from(
+      new Set(ADVOCATES.filter((l) => l.state === state).map((l) => l.locationDistrict)),
+    );
+    const named = set.filter((d) => d !== state).sort();
+    return set.includes(state) ? [...named, state] : named;
+  }, [state]);
 
   const { results, unplaced } = useMemo(() => {
     const q = query.trim().toLowerCase();
     const qCompact = q.replace(/\s/g, "");
     let skipped = 0;
 
+    const base = ADVOCATES.filter((l) => l.state === state);
     let list: LawyerWithDistance[] = origin
-      ? withDistance(ADVOCATES, origin.coords)
-      : ADVOCATES.map((l) => ({ ...l, distanceKm: null }));
+      ? withDistance(base, origin.coords)
+      : base.map((l) => ({ ...l, distanceKm: null }));
 
     list = list.filter((l) => {
       if (court !== "All" && !tiersOf(l).includes(court)) return false;
@@ -141,11 +174,11 @@ export function DirectorySection() {
         : practiceYears(b) - practiceYears(a),
     );
     return { results: list, unplaced: skipped };
-  }, [origin, radius, court, minYears, district, query, sort]);
+  }, [state, origin, radius, court, minYears, district, query, sort]);
 
   useEffect(() => {
     setShown(PAGE_SIZE);
-  }, [origin, radius, court, minYears, district, query, sort]);
+  }, [state, origin, radius, court, minYears, district, query, sort]);
 
   const clearAll = () => {
     setCourt("All");
@@ -157,7 +190,7 @@ export function DirectorySection() {
   return (
     <section id="directory" className="relative scroll-mt-24 border-t border-hairline">
       <div className="mx-auto max-w-7xl px-6 py-20">
-        <p className="label-mono mb-4">ADVOCATE DIRECTORY • UTTAR PRADESH</p>
+        <p className="label-mono mb-4">ADVOCATE DIRECTORY • UTTAR PRADESH &amp; MAHARASHTRA</p>
         <h2 className="display text-4xl leading-tight sm:text-5xl">Find advocates near you</h2>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ash">
           Listings are compiled from public High Court rolls and bar council lists. Inclusion is
@@ -167,6 +200,15 @@ export function DirectorySection() {
 
         {/* Controls */}
         <div className="glass mt-10 grid gap-8 rounded-2xl p-6 lg:grid-cols-2">
+          <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
+            <span className="label-mono mr-2">State</span>
+            {STATES.map((s) => (
+              <Pill key={s} active={state === s} onClick={() => switchState(s)}>
+                {s} ({COUNTS[s]})
+              </Pill>
+            ))}
+          </div>
+
           <div className="space-y-6">
             <div>
               <button
@@ -183,7 +225,7 @@ export function DirectorySection() {
                 </p>
               )}
             </div>
-            <UPDistrictSelector selected={origin?.key ?? null} onSelect={pickDistrict} />
+            <RegionSelector state={state} selected={origin?.key ?? null} onSelect={pickPlace} />
           </div>
 
           <div className="space-y-6">
@@ -205,9 +247,7 @@ export function DirectorySection() {
                 className="w-full accent-white"
               />
               <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
-                {origin
-                  ? `From: ${origin.label}`
-                  : "Choose a location to apply the radius filter"}
+                {origin ? `From: ${origin.label}` : "Choose a location to apply the radius filter"}
               </p>
             </div>
 
@@ -263,9 +303,9 @@ export function DirectorySection() {
             <div>
               <p className="label-mono mb-3">District / bench</p>
               <div className="flex flex-wrap gap-2">
-                {["All", ...DISTRICTS].map((d) => (
+                {["All", ...districts].map((d) => (
                   <Pill key={d} active={district === d} onClick={() => setDistrict(d)}>
-                    {d}
+                    {d === state ? "District soon" : d}
                   </Pill>
                 ))}
               </div>
@@ -302,7 +342,7 @@ export function DirectorySection() {
 
         {origin && unplaced > 0 && (
           <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            {unplaced} advocate{unplaced === 1 ? "" : "s"} not shown: exact district available soon.
+            {unplaced} advocate{unplaced === 1 ? "" : "s"} not shown: exact location available soon.
           </p>
         )}
 

@@ -59,7 +59,7 @@ export function AdvocateCard({ lawyer }: { lawyer: LawyerWithDistance }) {
         <Field label="Practice">{years ?? <Soon />}</Field>
         <Field label="Court">{lawyer.courtBenchDetail}</Field>
         <Field label="District">
-          {lawyer.locationDistrict === "Uttar Pradesh" ? <Soon /> : lawyer.locationDistrict}
+          {lawyer.locationDistrict === lawyer.state ? <Soon /> : lawyer.locality ? `${lawyer.locationDistrict}, ${lawyer.locality}` : lawyer.locationDistrict}
         </Field>
       </dl>
 
