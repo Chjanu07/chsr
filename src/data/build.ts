@@ -4,6 +4,7 @@ import { MH_BENCHES, mhCoordsFor } from "@/data/mh-cities";
 import { WB_BENCHES, wbCoordsFor } from "@/data/wb-cities";
 import { BR_BENCHES, brCoordsFor } from "@/data/br-cities";
 import { RJ_BENCHES, rjCoordsFor } from "@/data/rj-cities";
+import { AP_BENCHES, apCoordsFor } from "@/data/ap-cities";
 
 /** One advocate as a compact row. null = not in the sheet -> UI shows "Available soon" */
 export type Row = [
@@ -51,10 +52,13 @@ export function build(row: Row, id: string, state: StateName): Lawyer {
   } else if (state === "Bihar") {
     if (hasHighCourt && district === "Patna") coordinates = BR_BENCHES["Patna High Court (Patna)"];
     else coordinates = brCoordsFor(district);
-  } else {
+  } else if (state === "Rajasthan") {
     if (hasHighCourt && district === "Jodhpur") coordinates = RJ_BENCHES["Rajasthan High Court (Jodhpur)"];
     else if (hasHighCourt && district === "Jaipur") coordinates = RJ_BENCHES["Rajasthan High Court (Jaipur Bench)"];
     else coordinates = rjCoordsFor(district);
+  } else {
+    if (hasHighCourt && district === "Amaravati") coordinates = AP_BENCHES["High Court of Andhra Pradesh (Amaravati)"];
+    else coordinates = apCoordsFor(district);
   }
 
   return {
@@ -72,10 +76,11 @@ export function build(row: Row, id: string, state: StateName): Lawyer {
     designationNotes: notes,
     source,
     officialSource:
-      /^(AHC|BHC|CHC|PHC|RHC)/.test(source) ||
+      /^(AHC|BHC|CHC|PHC|RHC|APHC|BCAP)/.test(source) ||
       source.includes("Bar Council") ||
       source.includes("BSBC") ||
       source.includes("CHC panel") ||
-      source.includes("Bihar Law Dept"),
+      source.includes("Bihar Law Dept") ||
+      source.includes("DSNLU"),
   };
 }

@@ -14,6 +14,7 @@ const STATES: StateName[] = [
   "West Bengal",
   "Bihar",
   "Rajasthan",
+  "Andhra Pradesh",
 ];
 
 const DEFAULT_TAGLINE = { text: "न्याय ही धर्म है", lang: "hi" };
@@ -24,6 +25,7 @@ const TAGLINES: Record<StateName, { text: string; lang: string }> = {
   "West Bengal": { text: "ন্যায়ই ধর্ম", lang: "bn" },
   Bihar: { text: "न्याय ही धर्म बा", lang: "bho" },
   Rajasthan: { text: "न्याय ही धरम है", lang: "mwr" },
+  "Andhra Pradesh": { text: "న్యాయమే ధర్మం", lang: "te" },
 };
 
 const BIHAR_LANG_TAGLINES: Partial<Record<Lang, { text: string; lang: string }>> = {
@@ -37,6 +39,7 @@ const GLOBAL_LANG_TAGLINES: Partial<Record<Lang, { text: string; lang: string }>
   ur: { text: "انصاف ہی دھرم ہے", lang: "ur" },
   pa: { text: "ਨਿਆਂ ਹੀ ਧਰਮ ਹੈ", lang: "pa" },
   mwr: { text: "न्याय ही धरम है", lang: "mwr" },
+  te: { text: "న్యాయమే ధర్మం", lang: "te" },
 };
 
 export function HeroTagline() {
@@ -62,9 +65,11 @@ export function HeroTagline() {
       ? BIHAR_LANG_TAGLINES[lang]!
       : selected === "Rajasthan" && lang === "pa"
         ? GLOBAL_LANG_TAGLINES.pa!
-        : selected
-          ? TAGLINES[selected]
-          : GLOBAL_LANG_TAGLINES[lang] ?? DEFAULT_TAGLINE;
+        : selected === "Andhra Pradesh" && lang === "ur"
+          ? GLOBAL_LANG_TAGLINES.ur!
+          : selected
+            ? TAGLINES[selected]
+            : GLOBAL_LANG_TAGLINES[lang] ?? DEFAULT_TAGLINE;
 
   return (
     <>

@@ -8,6 +8,7 @@ import { MH_CITIES } from "@/data/mh-cities";
 import { WB_CITIES } from "@/data/wb-cities";
 import { BR_CITIES } from "@/data/br-cities";
 import { RJ_CITIES } from "@/data/rj-cities";
+import { AP_CITIES } from "@/data/ap-cities";
 import { SITE } from "@/lib/config";
 import { practiceYears, stateOf, tiersOf, withDistance } from "@/lib/geo";
 import type {
@@ -27,6 +28,7 @@ const STATES: StateName[] = [
   "West Bengal",
   "Bihar",
   "Rajasthan",
+  "Andhra Pradesh",
 ];
 const COUNTS: Record<StateName, number> = {
   "Uttar Pradesh": ADVOCATES.filter((l) => l.state === "Uttar Pradesh").length,
@@ -34,6 +36,7 @@ const COUNTS: Record<StateName, number> = {
   "West Bengal": ADVOCATES.filter((l) => l.state === "West Bengal").length,
   Bihar: ADVOCATES.filter((l) => l.state === "Bihar").length,
   Rajasthan: ADVOCATES.filter((l) => l.state === "Rajasthan").length,
+  "Andhra Pradesh": ADVOCATES.filter((l) => l.state === "Andhra Pradesh").length,
 };
 const COURT_FILTERS: CourtFilter[] = ["All", "District Court", "High Court", "Supreme Court"];
 const EXPERIENCE_VALUES = [0, 5, 15, 30];
@@ -148,7 +151,9 @@ export function DirectorySection() {
             ? WB_CITIES[name]
             : state === "Bihar"
               ? BR_CITIES[name]
-              : RJ_CITIES[name];
+              : state === "Rajasthan"
+                ? RJ_CITIES[name]
+                : AP_CITIES[name];
     if (!coords) return;
     setOrigin({
       key: name,
@@ -405,6 +410,14 @@ export function DirectorySection() {
           <ScrollReveal distance={14}>
             <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
               {t.dir.rjNote}
+            </p>
+          </ScrollReveal>
+        )}
+
+        {state === "Andhra Pradesh" && (
+          <ScrollReveal distance={14}>
+            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+              {t.dir.apNote}
             </p>
           </ScrollReveal>
         )}

@@ -3,7 +3,8 @@ export type StateName =
   | "Maharashtra"
   | "West Bengal"
   | "Bihar"
-  | "Rajasthan";
+  | "Rajasthan"
+  | "Andhra Pradesh";
 
 export type CourtType =
   | "District Court"

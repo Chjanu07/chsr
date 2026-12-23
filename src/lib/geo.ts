@@ -26,6 +26,7 @@ export const MH_BOUNDS = { minLat: 15.6, maxLat: 22.1, minLng: 72.6, maxLng: 80.
 export const WB_BOUNDS = { minLat: 21.5, maxLat: 27.3, minLng: 85.8, maxLng: 89.9 };
 export const BR_BOUNDS = { minLat: 24.25, maxLat: 27.55, minLng: 83.3, maxLng: 88.25 };
 export const RJ_BOUNDS = { minLat: 23.05, maxLat: 30.2, minLng: 69.5, maxLng: 78.2 };
+export const AP_BOUNDS = { minLat: 12.6, maxLat: 19.2, minLng: 76.7, maxLng: 84.8 };
 
 type Poly = readonly (readonly [number, number])[];
 
@@ -64,6 +65,14 @@ const MH_POLY: Poly = [
   [15.62, 73.65], [19.0, 72.65], [20.2, 72.7], [21.3, 73.6],
 ];
 
+const AP_POLY: Poly = [
+  [19.15, 84.78], [18.95, 83.4], [18.3, 82.6], [17.75, 81.1],
+  [17.15, 80.85], [16.85, 80.15], [16.5, 79.35], [16.05, 78.55],
+  [15.95, 77.2], [15.1, 77.15], [14.4, 76.78], [13.65, 77.5],
+  [12.65, 78.4], [13.3, 79.7], [13.55, 80.35], [15.2, 80.25],
+  [16.0, 81.3], [17.0, 82.45], [17.85, 83.6], [18.65, 84.65],
+];
+
 function pointInPoly(c: Coordinates, poly: Poly): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -87,6 +96,7 @@ export function stateOf(c: Coordinates): StateName | null {
   if (pointInPoly(c, RJ_POLY)) return "Rajasthan";
   if (pointInPoly(c, UP_POLY)) return "Uttar Pradesh";
   if (pointInPoly(c, MH_POLY)) return "Maharashtra";
+  if (pointInPoly(c, AP_POLY)) return "Andhra Pradesh";
   return null;
 }
 
@@ -126,7 +136,7 @@ export function tiersOf(l: Lawyer): CourtTier[] {
   return [l.courtType];
 }
 
-/** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Jodhpur Principal Seat" */
+/** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Amaravati Principal Seat" */
 export function benchLabel(l: Lawyer): string | null {
   if (!l.coordinates) return null;
   if (l.courtType === "District Court") return `${l.locationDistrict} District Court`;
@@ -151,7 +161,11 @@ export function benchLabel(l: Lawyer): string | null {
     if (l.locationDistrict === "Patna") return "Patna Principal Seat";
     return l.locationDistrict;
   }
-  if (l.locationDistrict === "Jodhpur") return "Jodhpur Principal Seat";
-  if (l.locationDistrict === "Jaipur") return "Jaipur Bench";
+  if (l.state === "Rajasthan") {
+    if (l.locationDistrict === "Jodhpur") return "Jodhpur Principal Seat";
+    if (l.locationDistrict === "Jaipur") return "Jaipur Bench";
+    return l.locationDistrict;
+  }
+  if (l.locationDistrict === "Amaravati") return "Amaravati Principal Seat";
   return l.locationDistrict;
 }
