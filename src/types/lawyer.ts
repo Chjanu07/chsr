@@ -4,7 +4,8 @@ export type StateName =
   | "West Bengal"
   | "Bihar"
   | "Rajasthan"
-  | "Andhra Pradesh";
+  | "Andhra Pradesh"
+  | "Karnataka";
 
 export type CourtType =
   | "District Court"

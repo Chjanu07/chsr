@@ -7,6 +7,7 @@ import { WB_CITY_NAMES, WB_KEY_HUBS } from "@/data/wb-cities";
 import { BR_CITY_NAMES, BR_KEY_HUBS } from "@/data/br-cities";
 import { RJ_CITY_NAMES, RJ_KEY_HUBS } from "@/data/rj-cities";
 import { AP_CITY_NAMES, AP_KEY_HUBS } from "@/data/ap-cities";
+import { KA_CITY_NAMES, KA_KEY_HUBS } from "@/data/ka-cities";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { StateName } from "@/types/lawyer";
 
@@ -23,6 +24,7 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
   const isWB = state === "West Bengal";
   const isBR = state === "Bihar";
   const isRJ = state === "Rajasthan";
+  const isAP = state === "Andhra Pradesh";
   const hubs: readonly string[] = isUP
     ? KEY_HUBS
     : isMH
@@ -33,7 +35,9 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
           ? BR_KEY_HUBS
           : isRJ
             ? RJ_KEY_HUBS
-            : AP_KEY_HUBS;
+            : isAP
+              ? AP_KEY_HUBS
+              : KA_KEY_HUBS;
   const all: string[] = isUP
     ? DISTRICT_NAMES
     : isMH
@@ -44,7 +48,9 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
           ? BR_CITY_NAMES
           : isRJ
             ? RJ_CITY_NAMES
-            : AP_CITY_NAMES;
+            : isAP
+              ? AP_CITY_NAMES
+              : KA_CITY_NAMES;
   const label = (d: string) => (isUP ? (DISTRICT_LABEL[d] ?? d) : d);
 
   return (
@@ -87,7 +93,9 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
                   ? "Select a Bihar city"
                   : isRJ
                     ? "Select a Rajasthan city"
-                    : "Select an Andhra Pradesh city"
+                    : isAP
+                      ? "Select an Andhra Pradesh city"
+                      : "Select a Karnataka city"
         }
         className="glass w-full px-4 py-3 font-mono text-xs uppercase tracking-[0.12em] text-white outline-none focus:border-white/60"
       >
@@ -102,7 +110,9 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
                   ? t.region.moreBR
                   : isRJ
                     ? t.region.moreRJ
-                    : t.region.moreAP}
+                    : isAP
+                      ? t.region.moreAP
+                      : t.region.moreKA}
         </option>
         {all.map((d) => (
           <option key={d} value={d} className="bg-black">

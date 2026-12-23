@@ -7,6 +7,7 @@ import {
   Noto_Serif_Bengali,
   Noto_Serif_Gurmukhi,
   Noto_Serif_Telugu,
+  Noto_Serif_Kannada,
   Noto_Nastaliq_Urdu,
 } from "next/font/google";
 import "./globals.css";
@@ -55,6 +56,13 @@ const telugu = Noto_Serif_Telugu({
   display: "swap",
 });
 
+const kannada = Noto_Serif_Kannada({
+  subsets: ["kannada", "latin"],
+  weight: ["400"],
+  variable: "--font-kannada",
+  display: "swap",
+});
+
 const urdu = Noto_Nastaliq_Urdu({
   subsets: ["arabic", "latin"],
   weight: ["400"],
@@ -69,9 +77,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CH & SR LLP — Advocate Radar | UP, MH, WB, Bihar, Rajasthan & Andhra Pradesh",
+  title: "CH & SR LLP — Advocate Radar | UP, MH, WB, Bihar, RJ, AP & Karnataka",
   description:
-    "Find advocates within your radius across Uttar Pradesh, Maharashtra, West Bengal, Bihar, Rajasthan and Andhra Pradesh. District Court, High Court and Supreme Court representation.",
+    "Find advocates within your radius across Uttar Pradesh, Maharashtra, West Bengal, Bihar, Rajasthan, Andhra Pradesh and Karnataka. District Court, High Court and Supreme Court representation.",
 };
 
 export const viewport: Viewport = {
@@ -84,7 +92,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${alice.variable} ${deva.variable} ${bengali.variable} ${gurmukhi.variable} ${telugu.variable} ${urdu.variable} ${jetbrains.variable}`}
+      className={`${inter.variable} ${alice.variable} ${deva.variable} ${bengali.variable} ${gurmukhi.variable} ${telugu.variable} ${kannada.variable} ${urdu.variable} ${jetbrains.variable}`}
     >
       <body>
         <AdaptiveFPSProvider>
