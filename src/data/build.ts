@@ -2,6 +2,7 @@ import type { Coordinates, CourtType, Lawyer, StateName } from "@/types/lawyer";
 import { HC_BENCHES, coordsFor } from "@/data/up-districts";
 import { MH_BENCHES, mhCoordsFor } from "@/data/mh-cities";
 import { WB_BENCHES, wbCoordsFor } from "@/data/wb-cities";
+import { BR_BENCHES, brCoordsFor } from "@/data/br-cities";
 
 /** One advocate as a compact row. null = not in the sheet -> UI shows "Available soon" */
 export type Row = [
@@ -25,7 +26,7 @@ export function build(row: Row, id: string, state: StateName): Lawyer {
       ? "High Court / Supreme Court"
       : court.includes("Supreme")
         ? "Supreme Court"
-        : court === "District / High Court"
+        : court.includes("District") && court.includes("High Court")
           ? "District Court / High Court"
           : court.startsWith("District")
             ? "District Court"
@@ -42,10 +43,13 @@ export function build(row: Row, id: string, state: StateName): Lawyer {
     else if (hasHighCourt && district === "Nagpur") coordinates = MH_BENCHES["Bombay High Court (Nagpur Bench)"];
     else if (hasHighCourt && district === "Aurangabad") coordinates = MH_BENCHES["Bombay High Court (Aurangabad Bench)"];
     else coordinates = mhCoordsFor(district);
-  } else {
+  } else if (state === "West Bengal") {
     if (hasHighCourt && district === "Kolkata") coordinates = WB_BENCHES["Calcutta High Court (Kolkata)"];
     else if (hasHighCourt && district === "Jalpaiguri") coordinates = WB_BENCHES["Calcutta High Court (Jalpaiguri Circuit Bench)"];
     else coordinates = wbCoordsFor(district);
+  } else {
+    if (hasHighCourt && district === "Patna") coordinates = BR_BENCHES["Patna High Court (Patna)"];
+    else coordinates = brCoordsFor(district);
   }
 
   return {
@@ -63,6 +67,10 @@ export function build(row: Row, id: string, state: StateName): Lawyer {
     designationNotes: notes,
     source,
     officialSource:
-      /^(AHC|BHC|CHC)/.test(source) || source.includes("Bar Council") || source.includes("CHC panel"),
+      /^(AHC|BHC|CHC|PHC)/.test(source) ||
+      source.includes("Bar Council") ||
+      source.includes("BSBC") ||
+      source.includes("CHC panel") ||
+      source.includes("Bihar Law Dept"),
   };
 }

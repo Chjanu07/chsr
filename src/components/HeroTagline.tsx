@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { SITE } from "@/lib/config";
 import { useLanguage } from "@/components/LanguageProvider";
+import type { Lang } from "@/lib/i18n";
 import type { StateName } from "@/types/lawyer";
 
-const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal"];
+const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal", "Bihar"];
 
 const DEFAULT_TAGLINE = { text: "न्याय ही धर्म है", lang: "hi" };
 
@@ -13,11 +14,19 @@ const TAGLINES: Record<StateName, { text: string; lang: string }> = {
   "Uttar Pradesh": { text: "धर्मो रक्षति रक्षित", lang: "sa" },
   Maharashtra: { text: "न्याय हाच धर्म", lang: "mr" },
   "West Bengal": { text: "ন্যায়ই ধর্ম", lang: "bn" },
+  Bihar: { text: "न्याय ही धर्म बा", lang: "bho" },
+};
+
+const BIHAR_LANG_TAGLINES: Partial<Record<Lang, { text: string; lang: string }>> = {
+  bho: { text: "न्याय ही धर्म बा", lang: "bho" },
+  mai: { text: "न्याय टा धर्म अछि", lang: "mai" },
+  mag: { text: "न्याय ही धर्म हइ", lang: "mag" },
+  ur: { text: "انصاف ہی دھرم ہے", lang: "ur" },
 };
 
 export function HeroTagline() {
   const [selected, setSelected] = useState<StateName | null>(null);
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
 
   useEffect(() => {
     const onState = (e: Event) => {
@@ -33,7 +42,14 @@ export function HeroTagline() {
     window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: s }));
   };
 
-  const current = selected ? TAGLINES[selected] : DEFAULT_TAGLINE;
+  const current =
+    selected === "Bihar" && BIHAR_LANG_TAGLINES[lang]
+      ? BIHAR_LANG_TAGLINES[lang]!
+      : selected
+        ? TAGLINES[selected]
+        : lang === "ur"
+          ? { text: "انصاف ہی دھرم ہے", lang: "ur" }
+          : DEFAULT_TAGLINE;
 
   return (
     <>

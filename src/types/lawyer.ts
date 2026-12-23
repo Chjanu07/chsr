@@ -1,4 +1,4 @@
-export type StateName = "Uttar Pradesh" | "Maharashtra" | "West Bengal";
+export type StateName = "Uttar Pradesh" | "Maharashtra" | "West Bengal" | "Bihar";
 
 export type CourtType =
   | "District Court"
@@ -19,13 +19,13 @@ export interface Lawyer {
   id: string;
   state: StateName;
   lawyerName: string;
-  yearsOfPractice: number | string | null; // 41, "40+" or null (unknown)
+  yearsOfPractice: number | string | null;
   enrolmentYear: number | null;
   courtType: CourtType;
   courtBenchDetail: string;
   enrolmentNumber: string | null;
-  locationDistrict: string; // equals the state name when the city is not known yet
-  locality: string | null; // e.g. "Nariman Point", "Also New Delhi"
+  locationDistrict: string;
+  locality: string | null;
   coordinates: Coordinates | null;
   designationNotes: string | null;
   source: string;

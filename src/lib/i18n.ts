@@ -1,62 +1,86 @@
 import type { CourtFilter, StateName } from "@/types/lawyer";
 
-export type Lang = "en" | "hi" | "mr" | "bn";
+export type Lang = "en" | "hi" | "mr" | "bn" | "bho" | "mai" | "mag" | "ur";
 
 export const LANG_LIST: {
   code: Lang;
   native: string;
   english: string;
   short: string;
+  rtl?: boolean;
 }[] = [
   { code: "en", native: "English", english: "English (Default)", short: "EN" },
   { code: "hi", native: "हिंदी", english: "Hindi", short: "हिं" },
   { code: "mr", native: "मराठी", english: "Marathi", short: "मरा" },
   { code: "bn", native: "বাংলা", english: "Bengali", short: "বাং" },
+  { code: "bho", native: "भोजपुरी", english: "Bhojpuri", short: "भोज" },
+  { code: "mai", native: "मैथिली", english: "Maithili", short: "मैथ" },
+  { code: "mag", native: "मगही", english: "Magahi", short: "मग" },
+  { code: "ur", native: "اردو", english: "Urdu", short: "اردو", rtl: true },
 ];
 
-export const STATE_TO_LANG: Record<StateName, Lang> = {
-  "Uttar Pradesh": "hi",
-  Maharashtra: "mr",
-  "West Bengal": "bn",
-};
+export interface RegionalPromptOption {
+  lang: Lang;
+  label: string;
+  sub: string;
+}
 
 export interface RegionalPrompt {
-  lang: Lang;
+  primaryLang: Lang;
   stateLabel: string;
   question: string;
   subEn: string;
-  switchBtn: string;
+  options: RegionalPromptOption[];
   keepEnBtn: string;
   escapeHint: string;
 }
 
 export const REGIONAL_PROMPTS: Record<StateName, RegionalPrompt> = {
   "Uttar Pradesh": {
-    lang: "hi",
+    primaryLang: "hi",
     stateLabel: "उत्तर प्रदेश • Uttar Pradesh",
-    question: "क्या आप इस वेबसाइट को हिंदी में देखना चाहते हैं?",
-    subEn: "You appear to be in Uttar Pradesh. Switch to Hindi or keep English?",
-    switchBtn: "हाँ, हिंदी में देखें",
+    question: "क्या आप इस वेबसाइट को अपनी भाषा में देखना चाहते हैं?",
+    subEn: "You appear to be in Uttar Pradesh. Switch to Hindi, Bhojpuri, Urdu or keep English?",
+    options: [
+      { lang: "hi", label: "हिंदी में देखें", sub: "Hindi" },
+      { lang: "bho", label: "भोजपुरी में देखीं", sub: "Bhojpuri" },
+      { lang: "ur", label: "اردو میں دیکھیں", sub: "Urdu" },
+    ],
     keepEnBtn: "Keep English",
-    escapeHint: "आप ऊपर दाईं ओर से कभी भी वापस English चुन सकते हैं।",
+    escapeHint: "आप ऊपर दाईं ओर (EN) से कभी भी वापस English चुन सकते हैं।",
   },
   Maharashtra: {
-    lang: "mr",
+    primaryLang: "mr",
     stateLabel: "महाराष्ट्र • Maharashtra",
     question: "तुम्हाला ही वेबसाइट मराठीत पाहायची आहे का?",
     subEn: "You appear to be in Maharashtra. Switch to Marathi or keep English?",
-    switchBtn: "हो, मराठीत पहा",
+    options: [{ lang: "mr", label: "हो, मराठीत पहा", sub: "Marathi" }],
     keepEnBtn: "Keep English",
-    escapeHint: "तुम्ही वर उजव्या बाजूला क्लिक करून कधीही परत English निवडू शकता.",
+    escapeHint: "तुम्ही वर उजव्या बाजूला (EN) क्लिक करून कधीही परत English निवडू शकता.",
   },
   "West Bengal": {
-    lang: "bn",
+    primaryLang: "bn",
     stateLabel: "পশ্চিমবঙ্গ • West Bengal",
     question: "আপনি কি ওয়েবসাইটটি বাংলায় দেখতে চান?",
     subEn: "You appear to be in West Bengal. Switch to Bengali or keep English?",
-    switchBtn: "হ্যাঁ, বাংলায় দেখুন",
+    options: [{ lang: "bn", label: "হ্যাঁ, বাংলায় দেখুন", sub: "Bengali" }],
     keepEnBtn: "Keep English",
-    escapeHint: "আপনি উপরের ডানদিকে ক্লিক করে যেকোনো সময় আবার English-এ ফিরে যেতে পারবেন।",
+    escapeHint: "আপনি উপরের ডানদিকে (EN) ক্লিক করে যেকোনো সময় আবার English-এ ফিরে যেতে পারবেন।",
+  },
+  Bihar: {
+    primaryLang: "hi",
+    stateLabel: "बिहार • Bihar",
+    question: "अपनी पसंदीदा भाषा चुनें / अपन भाषा चुनीं",
+    subEn: "You appear to be in Bihar. Choose Hindi, Bhojpuri, Maithili, Magahi, Urdu or keep English.",
+    options: [
+      { lang: "hi", label: "हिंदी", sub: "Hindi" },
+      { lang: "bho", label: "भोजपुरी", sub: "Bhojpuri" },
+      { lang: "mai", label: "मैथिली", sub: "Maithili" },
+      { lang: "mag", label: "मगही", sub: "Magahi" },
+      { lang: "ur", label: "اردو", sub: "Urdu" },
+    ],
+    keepEnBtn: "Keep English",
+    escapeHint: "ऊपर दाईं ओर (EN) से कभी भी वापस English में जा सकते हैं।",
   },
 };
 
@@ -83,6 +107,7 @@ export interface Dict {
     allUP: string;
     moreMH: string;
     moreWB: string;
+    moreBR: string;
   };
   dir: {
     kicker: string;
@@ -117,6 +142,7 @@ export interface Dict {
     moreCourtSoonSuffix: string;
     mhNote: string;
     wbNote: string;
+    brNote: string;
     geoUnsupported: string;
     geoLocating: string;
     geoOutside: string;
@@ -165,7 +191,7 @@ export const DICTIONARY: Record<Lang, Dict> = {
     hero: {
       kmRadar: "KM ADVOCATE RADAR",
       tagline: "Precision Legal Representation. Within Your Radius.",
-      body: "Locate advocates across District Courts, the Allahabad, Bombay and Calcutta High Courts and the Supreme Court, ranked by distance from where you are.",
+      body: "Locate advocates across District Courts, the Allahabad, Bombay, Calcutta and Patna High Courts and the Supreme Court, ranked by distance from where you are.",
       enableRadar: "Enable live location radar",
       browseDirectory: "Browse directory →",
     },
@@ -175,9 +201,10 @@ export const DICTIONARY: Record<Lang, Dict> = {
       allUP: "All 75 districts of Uttar Pradesh…",
       moreMH: "More Maharashtra cities…",
       moreWB: "More West Bengal cities…",
+      moreBR: "More Bihar cities…",
     },
     dir: {
-      kicker: "ADVOCATE DIRECTORY • UP, MAHARASHTRA & WEST BENGAL",
+      kicker: "ADVOCATE DIRECTORY • UP, MAHARASHTRA, WEST BENGAL & BIHAR",
       heading: "Find advocates near you",
       disclaimerPrefix:
         "Listings are compiled from public High Court rolls and bar council lists. Inclusion is not an endorsement, and listed advocates are not affiliated with ",
@@ -212,10 +239,12 @@ export const DICTIONARY: Record<Lang, Dict> = {
         "Bombay High Court public rolls redact enrolment years (MAH/XXXX/XXXX), and Senior Advocate / Bar Council notifications do not publish enrolment numbers.",
       wbNote:
         "Includes Calcutta High Court Senior Advocates (Nov 2024), CHC panel members, and Supreme Court practitioners. Enrolment numbers are shown where publicly listed.",
+      brNote:
+        "Includes Patna High Court Senior Advocates (Jan 2025 batch & senior roll), Advocate General listings, and BSBC-enrolled advocates. PHC bulk notifications do not publish enrolment numbers.",
       geoUnsupported: "Location is not supported in this browser. Choose a place below.",
       geoLocating: "Locating…",
       geoOutside:
-        "You appear to be outside Uttar Pradesh, Maharashtra, and West Bengal. Search covers these three states for now. Choose a place below.",
+        "You appear to be outside UP, Maharashtra, West Bengal, and Bihar. Search covers these four states for now. Choose a place below.",
       geoActive: "Live location active",
       geoDenied: "Location permission was denied. Choose a place below.",
       geoFailed: "Could not read your location. Choose a place below.",
@@ -239,15 +268,16 @@ export const DICTIONARY: Record<Lang, Dict> = {
       heading: "Three court levels, one radar",
       listed: "advocates listed",
       moreAdvocates: "More advocates:",
-      districtBody: "District & Sessions Courts across Uttar Pradesh, Maharashtra, and West Bengal.",
+      districtBody: "District & Sessions Courts across Uttar Pradesh, Maharashtra, West Bengal, and Bihar.",
       highBody:
-        "Allahabad High Court (Prayagraj, Lucknow), Bombay High Court (Mumbai, Nagpur, Aurangabad), and Calcutta High Court (Kolkata, Jalpaiguri).",
+        "Allahabad High Court (Prayagraj, Lucknow), Bombay High Court (Mumbai, Nagpur, Aurangabad), Calcutta High Court (Kolkata, Jalpaiguri), and Patna High Court (Patna).",
       supremeBody: "Supreme Court of India, Senior Advocate and Advocate-on-Record practice.",
     },
     states: {
       "Uttar Pradesh": "Uttar Pradesh",
       Maharashtra: "Maharashtra",
       "West Bengal": "West Bengal",
+      Bihar: "Bihar",
     },
     courts: {
       All: "All",
@@ -269,7 +299,7 @@ export const DICTIONARY: Record<Lang, Dict> = {
     hero: {
       kmRadar: "किमी अधिवक्ता रडार",
       tagline: "सटीक विधिक प्रतिनिधित्व। आपके क्षेत्र के भीतर।",
-      body: "जिला न्यायालय, इलाहाबाद, बॉम्बे और कलकत्ता उच्च न्यायालय तथा सर्वोच्च न्यायालय में अपने स्थान से दूरी के अनुसार अधिवक्ता खोजें।",
+      body: "जिला न्यायालय, इलाहाबाद, बॉम्बे, कलकत्ता और पटना उच्च न्यायालय तथा सर्वोच्च न्यायालय में अपने स्थान से दूरी के अनुसार अधिवक्ता खोजें।",
       enableRadar: "लाइव लोकेशन रडार चालू करें",
       browseDirectory: "निर्देशिका देखें →",
     },
@@ -279,9 +309,10 @@ export const DICTIONARY: Record<Lang, Dict> = {
       allUP: "उत्तर प्रदेश के सभी 75 जिले…",
       moreMH: "महाराष्ट्र के अन्य शहर…",
       moreWB: "पश्चिम बंगाल के अन्य शहर…",
+      moreBR: "बिहार के अन्य शहर…",
     },
     dir: {
-      kicker: "अधिवक्ता निर्देशिका • उत्तर प्रदेश, महाराष्ट्र और पश्चिम बंगाल",
+      kicker: "अधिवक्ता निर्देशिका • उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल और बिहार",
       heading: "अपने पास अधिवक्ता खोजें",
       disclaimerPrefix:
         "यह सूची सार्वजनिक उच्च न्यायालय और बार काउंसिल अभिलेखों से संकलित है। इसमें शामिल होना किसी अनुशंसा का संकेत नहीं है और सूचीबद्ध अधिवक्ता ",
@@ -316,10 +347,12 @@ export const DICTIONARY: Record<Lang, Dict> = {
         "बॉम्बे उच्च न्यायालय की सार्वजनिक सूची में पंजीकरण वर्ष छिपाया गया है (MAH/XXXX/XXXX), और वरिष्ठ अधिवक्ता / बार काउंसिल अधिसूचनाओं में पंजीकरण संख्या प्रकाशित नहीं होती।",
       wbNote:
         "कलकत्ता उच्च न्यायालय के वरिष्ठ अधिवक्ता (नवंबर 2024), पैनल सदस्य और सर्वोच्च न्यायालय के अधिवक्ता शामिल हैं। जहाँ उपलब्ध हो, पंजीकरण संख्या दर्शाई गई है।",
+      brNote:
+        "पटना उच्च न्यायालय के वरिष्ठ अधिवक्ता (जनवरी 2025 बैच व वरिष्ठ सूची) और बिहार राज्य बार काउंसिल के अधिवक्ता शामिल हैं। सार्वजनिक अधिसूचनाओं में पंजीकरण संख्या प्रकाशित नहीं होती।",
       geoUnsupported: "इस ब्राउज़र में लोकेशन समर्थित नहीं है। नीचे से स्थान चुनें।",
       geoLocating: "लोकेशन खोजी जा रही है…",
       geoOutside:
-        "आप उत्तर प्रदेश, महाराष्ट्र और पश्चिम बंगाल से बाहर प्रतीत होते हैं। अभी खोज इन्हीं तीन राज्यों के लिए है। नीचे स्थान चुनें।",
+        "आप उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल और बिहार से बाहर प्रतीत होते हैं। अभी खोज इन्हीं चार राज्यों के लिए है। नीचे स्थान चुनें।",
       geoActive: "लाइव लोकेशन सक्रिय",
       geoDenied: "लोकेशन की अनुमति अस्वीकृत की गई। नीचे से स्थान चुनें।",
       geoFailed: "आपकी लोकेशन प्राप्त नहीं हो सकी। नीचे से स्थान चुनें।",
@@ -343,15 +376,16 @@ export const DICTIONARY: Record<Lang, Dict> = {
       heading: "तीन न्यायालय स्तर, एक रडार",
       listed: "अधिवक्ता सूचीबद्ध",
       moreAdvocates: "अधिक अधिवक्ता:",
-      districtBody: "उत्तर प्रदेश, महाराष्ट्र और पश्चिम बंगाल के जिला एवं सत्र न्यायालय।",
+      districtBody: "उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल और बिहार के जिला एवं सत्र न्यायालय।",
       highBody:
-        "इलाहाबाद उच्च न्यायालय (प्रयागराज, लखनऊ), बॉम्बे उच्च न्यायालय (मुंबई, नागपुर, औरंगाबाद) और कलकत्ता उच्च न्यायालय (कोलकाता, जलपाईगुड़ी)।",
+        "इलाहाबाद (प्रयागराज, लखनऊ), बॉम्बे (मुंबई, नागपुर, औरंगाबाद), कलकत्ता (कोलकाता, जलपाईगुड़ी) और पटना उच्च न्यायालय।",
       supremeBody: "भारत का सर्वोच्च न्यायालय, वरिष्ठ अधिवक्ता एवं एडवोकेट-ऑन-रिकॉर्ड।",
     },
     states: {
       "Uttar Pradesh": "उत्तर प्रदेश",
       Maharashtra: "महाराष्ट्र",
       "West Bengal": "पश्चिम बंगाल",
+      Bihar: "बिहार",
     },
     courts: {
       All: "सभी",
@@ -373,7 +407,7 @@ export const DICTIONARY: Record<Lang, Dict> = {
     hero: {
       kmRadar: "किमी अधिवक्ता रडार",
       tagline: "अचूक कायदेशीर प्रतिनिधित्व. तुमच्या परिसरातच.",
-      body: "जिल्हा न्यायालय, अलाहाबाद, मुंबई आणि कलकत्ता उच्च न्यायालय तसेच सर्वोच्च न्यायालयातील अधिवक्ते तुमच्या ठिकाणापासूनच्या अंतरानुसार शोधा.",
+      body: "जिल्हा न्यायालय, अलाहाबाद, मुंबई, कलकत्ता आणि पटना उच्च न्यायालय तसेच सर्वोच्च न्यायालयातील अधिवक्ते तुमच्या ठिकाणापासूनच्या अंतरानुसार शोधा.",
       enableRadar: "लाइव्ह लोकेशन रडार सुरू करा",
       browseDirectory: "सूची पहा →",
     },
@@ -383,9 +417,10 @@ export const DICTIONARY: Record<Lang, Dict> = {
       allUP: "उत्तर प्रदेशातील सर्व 75 जिल्हे…",
       moreMH: "महाराष्ट्रातील इतर शहरे…",
       moreWB: "पश्चिम बंगालमधील इतर शहरे…",
+      moreBR: "बिहारमधील इतर शहरे…",
     },
     dir: {
-      kicker: "अधिवक्ता सूची • उत्तर प्रदेश, महाराष्ट्र आणि पश्चिम बंगाल",
+      kicker: "अधिवक्ता सूची • उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आणि बिहार",
       heading: "तुमच्या जवळचे अधिवक्ता शोधा",
       disclaimerPrefix:
         "ही यादी सार्वजनिक उच्च न्यायालय व बार कौन्सिलच्या नोंदींवरून संकलित केली आहे. यात नाव असणे म्हणजे शिफारस नाही आणि सूचीबद्ध अधिवक्ता ",
@@ -420,10 +455,12 @@ export const DICTIONARY: Record<Lang, Dict> = {
         "मुंबई उच्च न्यायालयाच्या सार्वजनिक यादीत नोंदणीचे वर्ष लपवलेले असते (MAH/XXXX/XXXX), आणि ज्येष्ठ अधिवक्ता / बार कौन्सिल सूचनेत नोंदणी क्रमांक प्रसिद्ध होत नाही.",
       wbNote:
         "कलकत्ता उच्च न्यायालयातील ज्येष्ठ अधिवक्ता (नोव्हेंबर 2024), पॅनेल सदस्य आणि सर्वोच्च न्यायालयातील अधिवक्ता समाविष्ट आहेत.",
+      brNote:
+        "पटना उच्च न्यायालयातील ज्येष्ठ अधिवक्ता (जानेवारी 2025 तुकडी) आणि बिहार राज्य बार कौन्सिलमधील अधिवक्ता समाविष्ट आहेत.",
       geoUnsupported: "या ब्राउझरमध्ये लोकेशन समर्थित नाही. खालील ठिकाण निवडा.",
       geoLocating: "लोकेशन शोधत आहे…",
       geoOutside:
-        "तुम्ही उत्तर प्रदेश, महाराष्ट्र आणि पश्चिम बंगालच्या बाहेर आहात असे दिसते. सध्या शोध या तीन राज्यांसाठीच आहे. खाली ठिकाण निवडा.",
+        "तुम्ही उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आणि बिहारच्या बाहेर आहात असे दिसते. सध्या शोध या चार राज्यांसाठीच आहे. खाली ठिकाण निवडा.",
       geoActive: "लाइव्ह लोकेशन सुरू",
       geoDenied: "लोकेशनची परवानगी नाकारली गेली. खालील ठिकाण निवडा.",
       geoFailed: "तुमचे लोकेशन मिळू शकले नाही. खालील ठिकाण निवडा.",
@@ -447,15 +484,16 @@ export const DICTIONARY: Record<Lang, Dict> = {
       heading: "तीन न्यायालय स्तर, एक रडार",
       listed: "अधिवक्ता सूचीबद्ध",
       moreAdvocates: "अधिक अधिवक्ता:",
-      districtBody: "उत्तर प्रदेश, महाराष्ट्र आणि पश्चिम बंगालमधील जिल्हा व सत्र न्यायालये.",
+      districtBody: "उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आणि बिहारमधील जिल्हा व सत्र न्यायालये.",
       highBody:
-        "अलाहाबाद उच्च न्यायालय (प्रयागराज, लखनौ), मुंबई उच्च न्यायालय (मुंबई, नागपूर, औरंगाबाद) आणि कलकत्ता उच्च न्यायालय (कोलकाता, जलपाईगुडी).",
+        "अलाहाबाद (प्रयागराज, लखनौ), मुंबई (मुंबई, नागपूर, औरंगाबाद), कलकत्ता (कोलकाता, जलपाईगुडी) आणि पटना उच्च न्यायालय.",
       supremeBody: "भारताचे सर्वोच्च न्यायालय, ज्येष्ठ अधिवक्ता व ॲडव्होकेट-ऑन-रेकॉर्ड.",
     },
     states: {
       "Uttar Pradesh": "उत्तर प्रदेश",
       Maharashtra: "महाराष्ट्र",
       "West Bengal": "पश्चिम बंगाल",
+      Bihar: "बिहार",
     },
     courts: {
       All: "सर्व",
@@ -477,7 +515,7 @@ export const DICTIONARY: Record<Lang, Dict> = {
     hero: {
       kmRadar: "কিমি আইনজীবী রাডার",
       tagline: "সঠিক আইনি প্রতিনিধিত্ব। আপনার এলাকার মধ্যেই।",
-      body: "জেলা আদালত, এলাহাবাদ, বোম্বে ও কলকাতা উচ্চ আদালত এবং সুপ্রিম কোর্টের আইনজীবীদের আপনার অবস্থান থেকে দূরত্ব অনুযায়ী খুঁজুন।",
+      body: "জেলা আদালত, এলাহাবাদ, বোম্বে, কলকাতা ও পাটনা উচ্চ আদালত এবং সুপ্রিম কোর্টের আইনজীবীদের আপনার অবস্থান থেকে দূরত্ব অনুযায়ী খুঁজুন।",
       enableRadar: "লাইভ লোকেশন রাডার চালু করুন",
       browseDirectory: "তালিকা দেখুন →",
     },
@@ -487,9 +525,10 @@ export const DICTIONARY: Record<Lang, Dict> = {
       allUP: "উত্তর প্রদেশের সব ৭৫টি জেলা…",
       moreMH: "মহারাষ্ট্রের আরও শহর…",
       moreWB: "পশ্চিমবঙ্গের আরও শহর…",
+      moreBR: "বিহারের আরও শহর…",
     },
     dir: {
-      kicker: "আইনজীবী তালিকা • উত্তর প্রদেশ, মহারাষ্ট্র ও পশ্চিমবঙ্গ",
+      kicker: "আইনজীবী তালিকা • উত্তর প্রদেশ, মহারাষ্ট্র, পশ্চিমবঙ্গ ও বিহার",
       heading: "আপনার কাছাকাছি আইনজীবী খুঁজুন",
       disclaimerPrefix:
         "এই তালিকা সরকারি হাইকোর্ট রোল ও বার কাউন্সিলের তালিকা থেকে সংকলিত। তালিকায় অন্তর্ভুক্তি কোনো সুপারিশ নয় এবং তালিকাভুক্ত আইনজীবীরা ",
@@ -524,10 +563,12 @@ export const DICTIONARY: Record<Lang, Dict> = {
         "বোম্বে হাইকোর্টের সরকারি তালিকায় তালিকাভুক্তির বছর গোপন রাখা হয় (MAH/XXXX/XXXX), এবং সিনিয়র অ্যাডভোকেট / বার কাউন্সিল বিজ্ঞপ্তিতে নম্বর প্রকাশিত হয় না।",
       wbNote:
         "কলকাতা হাইকোর্টের সিনিয়র অ্যাডভোকেট (নভেম্বর ২০২৪), প্যানেল সদস্য এবং সুপ্রিম কোর্টের আইনজীবীরা অন্তর্ভুক্ত। যেখানে সরকারিভাবে প্রকাশিত, সেখানে নম্বর দেখানো হয়েছে।",
+      brNote:
+        "পাটনা হাইকোর্টের সিনিয়র অ্যাডভোকেট (জানুয়ারি ২০২৫ ব্যাচ) ও বিহার রাজ্য বার কাউন্সিলের আইনজীবীরা অন্তর্ভুক্ত। সরকারি বিজ্ঞপ্তিতে তালিকাভুক্তি নম্বর প্রকাশিত হয় না।",
       geoUnsupported: "এই ব্রাউজারে লোকেশন সমর্থিত নয়। নিচ থেকে স্থান বেছে নিন।",
       geoLocating: "অবস্থান খোঁজা হচ্ছে…",
       geoOutside:
-        "আপনি উত্তর প্রদেশ, মহারাষ্ট্র এবং পশ্চিমবঙ্গের বাইরে আছেন বলে মনে হচ্ছে। বর্তমানে এই তিনটি রাজ্যেই খোঁজা যাবে। নিচে স্থান বেছে নিন।",
+        "আপনি উত্তর প্রদেশ, মহারাষ্ট্র, পশ্চিমবঙ্গ এবং বিহারের বাইরে আছেন বলে মনে হচ্ছে। বর্তমানে এই চারটি রাজ্যেই খোঁজা যাবে। নিচে স্থান বেছে নিন।",
       geoActive: "লাইভ লোকেশন চালু",
       geoDenied: "লোকেশনের অনুমতি দেওয়া হয়নি। নিচ থেকে স্থান বেছে নিন।",
       geoFailed: "আপনার অবস্থান পড়া যায়নি। নিচ থেকে স্থান বেছে নিন।",
@@ -551,21 +592,454 @@ export const DICTIONARY: Record<Lang, Dict> = {
       heading: "তিনটি আদালত স্তর, একটি রাডার",
       listed: "আইনজীবী তালিকাভুক্ত",
       moreAdvocates: "আরও আইনজীবী:",
-      districtBody: "উত্তর প্রদেশ, মহারাষ্ট্র ও পশ্চিমবঙ্গের জেলা ও দায়রা আদালত।",
+      districtBody: "উত্তর প্রদেশ, মহারাষ্ট্র, পশ্চিমবঙ্গ ও বিহারের জেলা ও দায়রা আদালত।",
       highBody:
-        "এলাহাবাদ হাইকোর্ট (প্রয়াগরাজ, লখনউ), বোম্বে হাইকোর্ট (মুম্বাই, নাগপুর, ঔরঙ্গাবাদ) এবং কলকাতা হাইকোর্ট (কলকাতা, জলপাইগুড়ি)।",
+        "এলাহাবাদ (প্রয়াগরাজ, লখনউ), বোম্বে (মুম্বাই, নাগপুর, ঔরঙ্গাবাদ), কলকাতা (কলকাতা, জলপাইগুড়ি) এবং পাটনা হাইকোর্ট।",
       supremeBody: "ভারতের সুপ্রিম কোর্ট, সিনিয়র অ্যাডভোকেট এবং অ্যাডভোকেট-অন-রেকর্ড।",
     },
     states: {
       "Uttar Pradesh": "উত্তর প্রদেশ",
       Maharashtra: "মহারাষ্ট্র",
       "West Bengal": "পশ্চিমবঙ্গ",
+      Bihar: "বিহার",
     },
     courts: {
       All: "সব",
       "District Court": "জেলা আদালত",
       "High Court": "উচ্চ আদালত",
       "Supreme Court": "সুপ্রিম কোর্ট",
+    },
+  },
+  bho: {
+    topBarStatus: "सिस्टम चालू बा • GPS तैयार",
+    nav: {
+      radar: "रडार",
+      courts: "अदालत",
+      directory: "सूची",
+      tiers: "अदालत स्तर",
+      contact: "संपर्क",
+      bookCta: "सलाह बुक करीं →",
+    },
+    hero: {
+      kmRadar: "किमी वकील रडार",
+      tagline: "सटीक कानूनी मदद। रउआ इलाका के भीतर।",
+      body: "जिला अदालत, इलाहाबाद, बॉम्बे, कलकत्ता आ पटना हाई कोर्ट आ सुप्रीम कोर्ट के वकील लोग के अपना जगह से दूरी के हिसाब से खोजीं।",
+      enableRadar: "लाइव लोकेशन रडार चालू करीं",
+      browseDirectory: "सूची देखीं →",
+    },
+    region: {
+      chooseDistrict: "या अपन जिला चुनीं",
+      chooseCity: "या अपन शहर चुनीं",
+      allUP: "उत्तर प्रदेश के सभे 75 जिला…",
+      moreMH: "महाराष्ट्र के अउरी शहर…",
+      moreWB: "पश्चिम बंगाल के अउरी शहर…",
+      moreBR: "बिहार के अउरी शहर…",
+    },
+    dir: {
+      kicker: "वकील सूची • उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आ बिहार",
+      heading: "अपना नजदीक वकील खोजीं",
+      disclaimerPrefix:
+        "ई सूची सार्वजनिक हाई कोर्ट आ बार काउंसिल के रिकॉर्ड से लिहल गइल बा। एमे नाम होखल कवनो सिफारिश नइखे आ सूची के वकील लोग ",
+      disclaimerSuffix: " से जुड़ल नइखन। केस देवे से पहिले वकील के मौजूदा जानकारी जरूर जाँच लीं।",
+      stateLabel: "राज्य",
+      enableRadar: "लाइव लोकेशन रडार चालू करीं",
+      searchRadius: "खोज के दायरा",
+      fromPrefix: "जगह से:",
+      radiusHint: "दूरी फिल्टर खातिर कवनो जगह चुनीं",
+      searchPlaceholder: "नाम या रजिस्ट्रेशन नंबर से खोजीं",
+      courtLevel: "अदालत स्तर",
+      minPractice: "कम से कम अनुभव",
+      districtBench: "जिला / बेंच",
+      all: "सभे",
+      districtSoon: "जिला जल्दी आई",
+      foundOne: "वकील मिललें",
+      foundMany: "वकील मिललें",
+      withinKm: "के भीतर",
+      sort: "क्रम",
+      experience: "अनुभव",
+      distance: "दूरी",
+      unplacedOne: "वकील नइखन देखावल गइल: सटीक जगह जल्दी आई।",
+      unplacedMany: "वकील नइखन देखावल गइल: सटीक जगह जल्दी आई।",
+      noMatchTitle: "ई फिल्टर में कवनो वकील नइखन मिलल",
+      noMatchBody: "अउरी वकील लोग जल्दी जुड़िहें। दूरी बढ़ाईं या फिल्टर हटाईं।",
+      clearFilters: "फिल्टर हटाईं",
+      showMore: "अउरी देखीं",
+      remaining: "बाकी",
+      moreCourtSoonPrefix: "अउरी ",
+      moreCourtSoonSuffix: " के वकील जल्दी जुटत बाड़ें।",
+      mhNote:
+        "बॉम्बे हाई कोर्ट के सार्वजनिक सूची में रजिस्ट्रेशन के साल छिपावल बा (MAH/XXXX/XXXX), आ सीनियर वकील सूची में नंबर प्रकाशित ना होला।",
+      wbNote:
+        "कलकत्ता हाई कोर्ट के सीनियर वकील (नवंबर 2024), पैनल सदस्य आ सुप्रीम कोर्ट के वकील शामिल बाड़ें।",
+      brNote:
+        "पटना हाई कोर्ट के सीनियर वकील (जनवरी 2025 बैच) आ बिहार बार काउंसिल के वकील शामिल बाड़ें। सार्वजनिक सूचना में रजिस्ट्रेशन नंबर ना छपेला।",
+      geoUnsupported: "रउआ ब्राउज़र में लोकेशन सपोर्ट नइखे। नीचे से जगह चुनीं।",
+      geoLocating: "लोकेशन खोजा रहल बा…",
+      geoOutside:
+        "रउआ यूपी, महाराष्ट्र, पश्चिम बंगाल आ बिहार से बाहर लागत बानी। अभी खोज एही चार राज्य खातिर बा। नीचे से जगह चुनीं।",
+      geoActive: "लाइव लोकेशन चालू बा",
+      geoDenied: "लोकेशन के इजाजत ना मिलल। नीचे से जगह चुनीं।",
+      geoFailed: "लोकेशन ना मिल पावल। नीचे से जगह चुनीं।",
+      yrsSuffix: "+ साल",
+    },
+    card: {
+      publicRoll: "सरकारी सूची",
+      empanelment: "पैनल सूची",
+      kmAway: "किमी दूर",
+      chooseLocationForDist: "दूरी देखे खातिर जगह चुनीं",
+      exactLocation: "सटीक जगह:",
+      enrolmentNo: "रजिस्ट्रेशन नंबर",
+      practice: "अनुभव",
+      court: "अदालत",
+      district: "जिला",
+      source: "स्रोत:",
+      requestConsult: "सलाह खातिर संपर्क करीं",
+    },
+    tiers: {
+      kicker: "अदालत के स्तर",
+      heading: "तीन अदालत स्तर, एगो रडार",
+      listed: "वकील सूचीबद्ध",
+      moreAdvocates: "अउरी वकील:",
+      districtBody: "उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आ बिहार के जिला आ सत्र अदालत।",
+      highBody:
+        "इलाहाबाद (प्रयागराज, लखनऊ), बॉम्बे (मुंबई, नागपुर, औरंगाबाद), कलकत्ता (कोलकाता, जलपाईगुड़ी) आ पटना हाई कोर्ट।",
+      supremeBody: "भारत के सुप्रीम कोर्ट, सीनियर एडवोकेट आ एडवोकेट-ऑन-रिकॉर्ड।",
+    },
+    states: {
+      "Uttar Pradesh": "उत्तर प्रदेश",
+      Maharashtra: "महाराष्ट्र",
+      "West Bengal": "पश्चिम बंगाल",
+      Bihar: "बिहार",
+    },
+    courts: {
+      All: "सभे",
+      "District Court": "जिला अदालत",
+      "High Court": "हाई कोर्ट",
+      "Supreme Court": "सुप्रीम कोर्ट",
+    },
+  },
+  mai: {
+    topBarStatus: "सिस्टम सक्रिय अछि • GPS तैयार",
+    nav: {
+      radar: "रडार",
+      courts: "न्यायालय",
+      directory: "सूची",
+      tiers: "न्यायालय स्तर",
+      contact: "संपर्क",
+      bookCta: "परामर्श बुक करू →",
+    },
+    hero: {
+      kmRadar: "किमी अधिवक्ता रडार",
+      tagline: "सटीक कानूनी प्रतिनिधित्व। अहाँक क्षेत्रक भीतर।",
+      body: "जिला न्यायालय, इलाहाबाद, बॉम्बे, कलकत्ता आ पटना उच्च न्यायालय तथा सर्वोच्च न्यायालयक वकील केँ अपन स्थान सँ दूरीक अनुसार ताकू।",
+      enableRadar: "लाइव लोकेशन रडार चालू करू",
+      browseDirectory: "सूची देखू →",
+    },
+    region: {
+      chooseDistrict: "वा अपन जिला चुनू",
+      chooseCity: "वा अपन शहर चुनू",
+      allUP: "उत्तर प्रदेशक सभ 75 जिला…",
+      moreMH: "महाराष्ट्रक आर शहर…",
+      moreWB: "पश्चिम बंगालक आर शहर…",
+      moreBR: "बिहारक आर शहर…",
+    },
+    dir: {
+      kicker: "अधिवक्ता सूची • उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आ बिहार",
+      heading: "अपना लगक वकील ताकू",
+      disclaimerPrefix:
+        "ई सूची सार्वजनिक उच्च न्यायालय आ बार काउंसिलक अभिलेख सँ संकलित अछि। एहि मे नाम भेनाइ कोनो अनुशंसा नहि अछि आ सूचीबद्ध वकील ",
+      disclaimerSuffix: " सँ संबद्ध नहि छथि। नियुक्ति सँ पहिने वकीलक वर्तमान स्थिति जाँचि ली।",
+      stateLabel: "राज्य",
+      enableRadar: "लाइव लोकेशन रडार चालू करू",
+      searchRadius: "ताकबाक दायरा",
+      fromPrefix: "स्थान सँ:",
+      radiusHint: "दूरी फ़िल्टर लेल कोनो स्थान चुनू",
+      searchPlaceholder: "नाम वा पंजीकरण संख्या सँ ताकू",
+      courtLevel: "न्यायालय स्तर",
+      minPractice: "न्यूनतम अनुभव",
+      districtBench: "जिला / पीठ",
+      all: "सभ",
+      districtSoon: "जिला शीघ्र",
+      foundOne: "वकील भेटलाह",
+      foundMany: "वकील भेटलाह",
+      withinKm: "के भीतर",
+      sort: "क्रम",
+      experience: "अनुभव",
+      distance: "दूरी",
+      unplacedOne: "वकील नहि देखायल गेल: सटीक स्थान शीघ्र उपलब्ध।",
+      unplacedMany: "वकील नहि देखायल गेल: सटीक स्थान शीघ्र उपलब्ध।",
+      noMatchTitle: "ई फ़िल्टर मे कोनो वकील नहि भेटलाह",
+      noMatchBody: "आर वकील शीघ्र जुड़ताह। दायरा बढ़ाउ वा फ़िल्टर हटाउ।",
+      clearFilters: "फ़िल्टर हटाउ",
+      showMore: "आर देखू",
+      remaining: "शेष",
+      moreCourtSoonPrefix: "आर ",
+      moreCourtSoonSuffix: " वकील शीघ्र उपलब्ध।",
+      mhNote:
+        "बॉम्बे उच्च न्यायालयक सार्वजनिक सूची मे पंजीकरण वर्ष छिपाओल अछि (MAH/XXXX/XXXX), आ वरिष्ठ वकीलक अधिसूचना मे नंबर प्रकाशित नहि होइत अछि।",
+      wbNote:
+        "कलकत्ता उच्च न्यायालयक वरिष्ठ वकील (नवंबर 2024), पैनल सदस्य आ सर्वोच्च न्यायालयक वकील शामिल छथि।",
+      brNote:
+        "पटना उच्च न्यायालयक वरिष्ठ वकील (जनवरी 2025 बैच) आ बिहार राज्य बार काउंसिलक वकील शामिल छथि। सार्वजनिक सूचना मे पंजीकरण नंबर प्रकाशित नहि होइत अछि।",
+      geoUnsupported: "ई ब्राउज़र मे लोकेशन समर्थित नहि अछि। नीचाँ सँ स्थान चुनू।",
+      geoLocating: "लोकेशन ताकल जा रहल अछि…",
+      geoOutside:
+        "अहाँ उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आ बिहार सँ बाहर बुझा रहल छी। एखन खोज एहि चारि राज्य लेल अछि। नीचाँ सँ स्थान चुनू।",
+      geoActive: "लाइव लोकेशन सक्रिय अछि",
+      geoDenied: "लोकेशनक अनुमति नहि देल गेल। नीचाँ सँ स्थान चुनू।",
+      geoFailed: "अहाँक लोकेशन प्राप्त नहि भऽ सकल। नीचाँ सँ स्थान चुनू।",
+      yrsSuffix: "+ वर्ष",
+    },
+    card: {
+      publicRoll: "सार्वजनिक सूची",
+      empanelment: "पैनल सूची",
+      kmAway: "किमी दूर",
+      chooseLocationForDist: "दूरी देखबाक लेल स्थान चुनू",
+      exactLocation: "सटीक स्थान:",
+      enrolmentNo: "पंजीकरण संख्या",
+      practice: "अनुभव",
+      court: "न्यायालय",
+      district: "जिला",
+      source: "स्रोत:",
+      requestConsult: "परामर्श लेल अनुरोध करू",
+    },
+    tiers: {
+      kicker: "न्यायालय स्तर",
+      heading: "तीन न्यायालय स्तर, एक रडार",
+      listed: "वकील सूचीबद्ध",
+      moreAdvocates: "आर वकील:",
+      districtBody: "उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आ बिहारक जिला एवं सत्र न्यायालय।",
+      highBody:
+        "इलाहाबाद (प्रयागराज, लखनऊ), बॉम्बे (मुंबई, नागपुर, औरंगाबाद), कलकत्ता (कोलकाता, जलपाईगुड़ी) आ पटना उच्च न्यायालय।",
+      supremeBody: "भारतक सर्वोच्च न्यायालय, वरिष्ठ अधिवक्ता आ एडवोकेट-ऑन-रिकॉर्ड।",
+    },
+    states: {
+      "Uttar Pradesh": "उत्तर प्रदेश",
+      Maharashtra: "महाराष्ट्र",
+      "West Bengal": "पश्चिम बंगाल",
+      Bihar: "बिहार",
+    },
+    courts: {
+      All: "सभ",
+      "District Court": "जिला न्यायालय",
+      "High Court": "उच्च न्यायालय",
+      "Supreme Court": "सर्वोच्च न्यायालय",
+    },
+  },
+  mag: {
+    topBarStatus: "सिस्टम चालू हइ • GPS तैयार",
+    nav: {
+      radar: "रडार",
+      courts: "अदालत",
+      directory: "सूची",
+      tiers: "अदालत स्तर",
+      contact: "संपर्क",
+      bookCta: "सलाह बुक करूँ →",
+    },
+    hero: {
+      kmRadar: "किमी वकील रडार",
+      tagline: "सटीक कानूनी मदद। अपने के इलाका के भीतर।",
+      body: "जिला अदालत, इलाहाबाद, बॉम्बे, कलकत्ता आउ पटना हाई कोर्ट आउ सुप्रीम कोर्ट के वकील के अपन जगह से दूरी के हिसाब से खोजूँ।",
+      enableRadar: "लाइव लोकेशन रडार चालू करूँ",
+      browseDirectory: "सूची देखूँ →",
+    },
+    region: {
+      chooseDistrict: "या अपन जिला चुनूँ",
+      chooseCity: "या अपन शहर चुनूँ",
+      allUP: "उत्तर प्रदेश के सब 75 जिला…",
+      moreMH: "महाराष्ट्र के अउर शहर…",
+      moreWB: "पश्चिम बंगाल के अउर शहर…",
+      moreBR: "बिहार के अउर शहर…",
+    },
+    dir: {
+      kicker: "वकील सूची • उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आउ बिहार",
+      heading: "अपन नजदीक वकील खोजूँ",
+      disclaimerPrefix:
+        "ई सूची सार्वजनिक हाई कोर्ट आउ बार काउंसिल के रिकॉर्ड से बनल हइ। एमे नाम रहला से कोनो सिफारिश न हइ आउ सूची के वकील ",
+      disclaimerSuffix: " से जुड़ल न हथिन। बात करे से पहिले वकील के जानकारी जाँच लिहूँ।",
+      stateLabel: "राज्य",
+      enableRadar: "लाइव लोकेशन रडार चालू करूँ",
+      searchRadius: "खोज के दायरा",
+      fromPrefix: "जगह से:",
+      radiusHint: "दूरी फिल्टर ला कोनो जगह चुनूँ",
+      searchPlaceholder: "नाम या रजिस्ट्रेशन नंबर से खोजूँ",
+      courtLevel: "अदालत स्तर",
+      minPractice: "कम से कम अनुभव",
+      districtBench: "जिला / बेंच",
+      all: "सब",
+      districtSoon: "जिला जल्दी आई",
+      foundOne: "वकील मिललथिन",
+      foundMany: "वकील मिललथिन",
+      withinKm: "के भीतर",
+      sort: "क्रम",
+      experience: "अनुभव",
+      distance: "दूरी",
+      unplacedOne: "वकील न देखावल गेल: सटीक जगह जल्दी आई।",
+      unplacedMany: "वकील न देखावल गेल: सटीक जगह जल्दी आई।",
+      noMatchTitle: "ई फिल्टर में कोनो वकील न मिललथिन",
+      noMatchBody: "अउर वकील जल्दी जुड़थिन। दूरी बढ़ाऊँ या फिल्टर हटाऊँ।",
+      clearFilters: "फिल्टर हटाऊँ",
+      showMore: "अउर देखूँ",
+      remaining: "बाकी",
+      moreCourtSoonPrefix: "अउर ",
+      moreCourtSoonSuffix: " के वकील जल्दी उपलब्ध।",
+      mhNote:
+        "बॉम्बे हाई कोर्ट के सार्वजनिक सूची में रजिस्ट्रेशन के साल छिपावल हइ (MAH/XXXX/XXXX), आउ सीनियर वकील सूची में नंबर न छपऽ हइ।",
+      wbNote:
+        "कलकत्ता हाई कोर्ट के सीनियर वकील (नवंबर 2024), पैनल सदस्य आउ सुप्रीम कोर्ट के वकील शामिल हथिन।",
+      brNote:
+        "पटना हाई कोर्ट के सीनियर वकील (जनवरी 2025 बैच) आउ बिहार बार काउंसिल के वकील शामिल हथिन। सार्वजनिक सूचना में रजिस्ट्रेशन नंबर न छपऽ हइ।",
+      geoUnsupported: "ई ब्राउज़र में लोकेशन सपोर्ट न हइ। नीचे से जगह चुनूँ।",
+      geoLocating: "लोकेशन खोजल जा रहल हइ…",
+      geoOutside:
+        "अपने यूपी, महाराष्ट्र, पश्चिम बंगाल आउ बिहार से बाहर लगऽ हीं। अभी खोज एही चार राज्य ला हइ। नीचे से जगह चुनूँ।",
+      geoActive: "लाइव लोकेशन चालू हइ",
+      geoDenied: "लोकेशन के इजाजत न मिलल। नीचे से जगह चुनूँ।",
+      geoFailed: "लोकेशन न मिल सकल। नीचे से जगह चुनूँ।",
+      yrsSuffix: "+ साल",
+    },
+    card: {
+      publicRoll: "सरकारी सूची",
+      empanelment: "पैनल सूची",
+      kmAway: "किमी दूर",
+      chooseLocationForDist: "दूरी देखे ला जगह चुनूँ",
+      exactLocation: "सटीक जगह:",
+      enrolmentNo: "रजिस्ट्रेशन नंबर",
+      practice: "अनुभव",
+      court: "अदालत",
+      district: "जिला",
+      source: "स्रोत:",
+      requestConsult: "सलाह ला संपर्क करूँ",
+    },
+    tiers: {
+      kicker: "अदालत के स्तर",
+      heading: "तीन अदालत स्तर, एगो रडार",
+      listed: "वकील सूचीबद्ध",
+      moreAdvocates: "अउर वकील:",
+      districtBody: "उत्तर प्रदेश, महाराष्ट्र, पश्चिम बंगाल आउ बिहार के जिला आउ सत्र अदालत।",
+      highBody:
+        "इलाहाबाद (प्रयागराज, लखनऊ), बॉम्बे (मुंबई, नागपुर, औरंगाबाद), कलकत्ता (कोलकाता, जलपाईगुड़ी) आउ पटना हाई कोर्ट।",
+      supremeBody: "भारत के सुप्रीम कोर्ट, सीनियर एडवोकेट आउ एडवोकेट-ऑन-रिकॉर्ड।",
+    },
+    states: {
+      "Uttar Pradesh": "उत्तर प्रदेश",
+      Maharashtra: "महाराष्ट्र",
+      "West Bengal": "पश्चिम बंगाल",
+      Bihar: "बिहार",
+    },
+    courts: {
+      All: "सब",
+      "District Court": "जिला अदालत",
+      "High Court": "हाई कोर्ट",
+      "Supreme Court": "सुप्रीम कोर्ट",
+    },
+  },
+  ur: {
+    topBarStatus: "سسٹم فعال • GPS تیار",
+    nav: {
+      radar: "ریڈار",
+      courts: "عدالتیں",
+      directory: "ڈائریکٹری",
+      tiers: "عدالتی درجات",
+      contact: "رابطہ",
+      bookCta: "مشورہ بک کریں ←",
+    },
+    hero: {
+      kmRadar: "کلومیٹر وکیل ریڈار",
+      tagline: "درست قانونی نمائندگی۔ آپ کے علاقے کے اندر۔",
+      body: "ضلعی عدالتوں، الہ آباد، بمبئی، کلکتہ اور پٹنہ ہائی کورٹ اور سپریم کورٹ کے وکلا کو اپنے مقام سے فاصلے کے مطابق تلاش کریں۔",
+      enableRadar: "لائیو لوکیشن ریڈار آن کریں",
+      browseDirectory: "ڈائریکٹری دیکھیں ←",
+    },
+    region: {
+      chooseDistrict: "یا اپنا ضلع منتخب کریں",
+      chooseCity: "یا اپنا شہر منتخب کریں",
+      allUP: "اتر پردیش کے تمام 75 اضلاع…",
+      moreMH: "مہاراشٹر کے مزید شہر…",
+      moreWB: "مغربی بنگال کے مزید شہر…",
+      moreBR: "بہار کے مزید شہر…",
+    },
+    dir: {
+      kicker: "وکلا ڈائریکٹری • اتر پردیش، مہاراشٹر، مغربی بنگال اور بہار",
+      heading: "اپنے قریب وکلا تلاش کریں",
+      disclaimerPrefix:
+        "یہ فہرست سرکاری ہائی کورٹ اور بار کونسل کے ریکارڈ سے مرتب کی گئی ہے۔ شمولیت کسی سفارش کی علامت نہیں اور درج وکلا ",
+      disclaimerSuffix: " سے منسلک نہیں ہیں۔ رابطے سے پہلے وکیل کی موجودہ حیثیت کی تصدیق کریں۔",
+      stateLabel: "ریاست",
+      enableRadar: "لائیو لوکیشن ریڈار آن کریں",
+      searchRadius: "تلاش کا دائرہ",
+      fromPrefix: "مقام:",
+      radiusHint: "فاصلے کا فلٹر لگانے کے لیے کوئی مقام منتخب کریں",
+      searchPlaceholder: "نام یا رجسٹریشن نمبر سے تلاش کریں",
+      courtLevel: "عدالتی درجہ",
+      minPractice: "کم از کم تجربہ",
+      districtBench: "ضلع / بینچ",
+      all: "سب",
+      districtSoon: "ضلع جلد دستیاب",
+      foundOne: "وکیل ملے",
+      foundMany: "وکلا ملے",
+      withinKm: "کے اندر",
+      sort: "ترتیب",
+      experience: "تجربہ",
+      distance: "فاصلہ",
+      unplacedOne: "وکیل نہیں دکھائے گئے: درست مقام جلد دستیاب ہوگا۔",
+      unplacedMany: "وکلا نہیں دکھائے گئے: درست مقام جلد دستیاب ہوگا۔",
+      noMatchTitle: "ان فلٹرز کے مطابق کوئی وکیل نہیں ملا",
+      noMatchBody: "مزید وکلا جلد شامل ہوں گے۔ فاصلہ بڑھائیں یا فلٹرز صاف کریں۔",
+      clearFilters: "فلٹرز صاف کریں",
+      showMore: "مزید دیکھیں",
+      remaining: "باقی",
+      moreCourtSoonPrefix: "مزید ",
+      moreCourtSoonSuffix: " کے وکلا جلد دستیاب ہوں گے۔",
+      mhNote:
+        "بمبئی ہائی کورٹ کی عوامی فہرست میں رجسٹریشن کا سال مخفی رکھا جاتا ہے (MAH/XXXX/XXXX)، اور سینئر ایڈووکیٹ / بار کونسل نوٹیفکیشن میں نمبر شائع نہیں ہوتے۔",
+      wbNote:
+        "کلکتہ ہائی کورٹ کے سینئر وکلا (نومبر 2024)، پینل ممبران اور سپریم کورٹ کے وکلا شامل ہیں۔",
+      brNote:
+        "پٹنہ ہائی کورٹ کے سینئر وکلا (جنوری 2025 بیچ) اور بہار اسٹیٹ بار کونسل کے وکلا شامل ہیں۔ سرکاری نوٹیفکیشن میں رجسٹریشن نمبر شائع نہیں ہوتے۔",
+      geoUnsupported: "اس براؤزر میں لوکیشن دستیاب نہیں ہے۔ نیچے سے مقام منتخب کریں۔",
+      geoLocating: "مقام تلاش کیا جا رہا ہے…",
+      geoOutside:
+        "آپ اتر پردیش، مہاراشٹر، مغربی بنگال اور بہار سے باہر معلوم ہوتے ہیں۔ فی الحال تلاش ان چار ریاستوں کے لیے ہے۔ نیچے سے مقام منتخب کریں۔",
+      geoActive: "لائیو لوکیشن فعال ہے",
+      geoDenied: "لوکیشن کی اجازت نہیں دی گئی۔ نیچے سے مقام منتخب کریں۔",
+      geoFailed: "آپ کا مقام حاصل نہیں ہو سکا۔ نیچے سے مقام منتخب کریں۔",
+      yrsSuffix: "+ سال",
+    },
+    card: {
+      publicRoll: "سرکاری فہرست",
+      empanelment: "پینل فہرست",
+      kmAway: "کلومیٹر دور",
+      chooseLocationForDist: "فاصلہ دیکھنے کے لیے مقام منتخب کریں",
+      exactLocation: "درست مقام:",
+      enrolmentNo: "رجسٹریشن نمبر",
+      practice: "تجربہ",
+      court: "عدالت",
+      district: "ضلع",
+      source: "ذریعہ:",
+      requestConsult: "مشورے کی درخواست کریں",
+    },
+    tiers: {
+      kicker: "عدالتی درجات",
+      heading: "تین عدالتی درجات، ایک ریڈار",
+      listed: "وکلا درج",
+      moreAdvocates: "مزید وکلا:",
+      districtBody: "اتر پردیش، مہاراشٹر، مغربی بنگال اور بہار کی ضلعی اور سیشن عدالتیں۔",
+      highBody:
+        "الہ آباد (پریاگ راج، لکھنؤ)، بمبئی (ممبئی، ناگپور، اورنگ آباد)، کلکتہ (کولکتہ، جلپائی گوڑی) اور پٹنہ ہائی کورٹ۔",
+      supremeBody: "سپریم کورٹ آف انڈیا، سینئر ایڈووکیٹ اور ایڈووکیٹ آن ریکارڈ۔",
+    },
+    states: {
+      "Uttar Pradesh": "اتر پردیش",
+      Maharashtra: "مہاراشٹر",
+      "West Bengal": "مغربی بنگال",
+      Bihar: "بہار",
+    },
+    courts: {
+      All: "سب",
+      "District Court": "ضلعی عدالت",
+      "High Court": "ہائی کورٹ",
+      "Supreme Court": "سپریم کورٹ",
     },
   },
 };

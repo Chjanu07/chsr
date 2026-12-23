@@ -20,23 +20,62 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-/** Rough non-overlapping bounding boxes, used only to detect which state a live location is in */
+/** Rough bounding boxes kept for compatibility */
 export const UP_BOUNDS = { minLat: 23.8, maxLat: 30.5, minLng: 77.0, maxLng: 84.7 };
 export const MH_BOUNDS = { minLat: 15.6, maxLat: 22.1, minLng: 72.6, maxLng: 80.9 };
 export const WB_BOUNDS = { minLat: 21.5, maxLat: 27.3, minLng: 85.8, maxLng: 89.9 };
+export const BR_BOUNDS = { minLat: 24.25, maxLat: 27.55, minLng: 83.3, maxLng: 88.25 };
 
-type Bounds = typeof UP_BOUNDS;
-const inside = (c: Coordinates, b: Bounds) =>
-  c.lat >= b.minLat && c.lat <= b.maxLat && c.lng >= b.minLng && c.lng <= b.maxLng;
+type Poly = readonly (readonly [number, number])[];
+
+const BR_POLY: Poly = [
+  [27.52, 83.85], [27.3, 85.0], [26.6, 87.95], [26.35, 88.2],
+  [25.95, 87.95], [25.25, 87.85], [24.55, 87.0], [24.28, 85.2],
+  [24.45, 83.32], [25.5, 83.78], [26.0, 84.05], [26.7, 83.95],
+];
+
+const WB_POLY: Poly = [
+  [27.22, 88.0], [27.15, 88.95], [26.65, 89.88], [26.15, 89.8],
+  [25.2, 88.9], [24.0, 88.95], [21.55, 89.1], [21.55, 87.35],
+  [22.25, 86.75], [23.15, 85.82], [23.95, 86.75], [24.75, 87.85],
+  [25.55, 87.9], [26.15, 88.15], [26.65, 88.0],
+];
+
+const UP_POLY: Poly = [
+  [30.4, 77.55], [29.5, 78.9], [28.9, 80.1], [27.5, 83.85],
+  [26.7, 83.95], [26.0, 84.05], [25.5, 83.78], [24.45, 83.32],
+  [23.85, 82.8], [24.8, 80.8], [24.2, 78.2], [26.8, 77.4],
+  [28.9, 77.05],
+];
+
+const MH_POLY: Poly = [
+  [22.05, 74.2], [21.7, 77.5], [21.55, 80.6], [19.0, 80.9],
+  [18.6, 79.9], [19.5, 77.8], [17.5, 76.9], [16.5, 74.6],
+  [15.62, 73.65], [19.0, 72.65], [20.2, 72.7], [21.3, 73.6],
+];
+
+function pointInPoly(c: Coordinates, poly: Poly): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [yi, xi] = poly[i];
+    const [yj, xj] = poly[j];
+    const hit =
+      (yi > c.lat) !== (yj > c.lat) &&
+      c.lng < ((xj - xi) * (c.lat - yi)) / (yj - yi || 1e-12) + xi;
+    if (hit) inside = !inside;
+  }
+  return inside;
+}
 
 export function isInsideUP(c: Coordinates): boolean {
-  return inside(c, UP_BOUNDS);
+  return pointInPoly(c, UP_POLY);
 }
 
 export function stateOf(c: Coordinates): StateName | null {
-  if (inside(c, UP_BOUNDS)) return "Uttar Pradesh";
-  if (inside(c, MH_BOUNDS)) return "Maharashtra";
-  if (inside(c, WB_BOUNDS)) return "West Bengal";
+  if (pointInPoly(c, BR_POLY)) return "Bihar";
+  if (pointInPoly(c, WB_POLY)) return "West Bengal";
+  if (pointInPoly(c, UP_POLY)) return "Uttar Pradesh";
+  if (pointInPoly(c, MH_POLY)) return "Maharashtra";
   return null;
 }
 
@@ -76,7 +115,7 @@ export function tiersOf(l: Lawyer): CourtTier[] {
   return [l.courtType];
 }
 
-/** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Kolkata Principal Seat" */
+/** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Patna Principal Seat" */
 export function benchLabel(l: Lawyer): string | null {
   if (!l.coordinates) return null;
   if (l.courtType === "District Court") return `${l.locationDistrict} District Court`;
@@ -92,7 +131,11 @@ export function benchLabel(l: Lawyer): string | null {
     if (l.locationDistrict === "Aurangabad") return "Aurangabad Bench";
     return l.locationDistrict;
   }
-  if (l.locationDistrict === "Kolkata") return "Kolkata Principal Seat";
-  if (l.locationDistrict === "Jalpaiguri") return "Jalpaiguri Circuit Bench";
+  if (l.state === "West Bengal") {
+    if (l.locationDistrict === "Kolkata") return "Kolkata Principal Seat";
+    if (l.locationDistrict === "Jalpaiguri") return "Jalpaiguri Circuit Bench";
+    return l.locationDistrict;
+  }
+  if (l.locationDistrict === "Patna") return "Patna Principal Seat";
   return l.locationDistrict;
 }

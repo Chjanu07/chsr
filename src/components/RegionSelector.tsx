@@ -4,6 +4,7 @@ import { MapPin } from "lucide-react";
 import { DISTRICT_LABEL, DISTRICT_NAMES, KEY_HUBS } from "@/data/up-districts";
 import { MH_CITY_NAMES, MH_KEY_HUBS } from "@/data/mh-cities";
 import { WB_CITY_NAMES, WB_KEY_HUBS } from "@/data/wb-cities";
+import { BR_CITY_NAMES, BR_KEY_HUBS } from "@/data/br-cities";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { StateName } from "@/types/lawyer";
 
@@ -17,8 +18,21 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
   const { t } = useLanguage();
   const isUP = state === "Uttar Pradesh";
   const isMH = state === "Maharashtra";
-  const hubs: readonly string[] = isUP ? KEY_HUBS : isMH ? MH_KEY_HUBS : WB_KEY_HUBS;
-  const all: string[] = isUP ? DISTRICT_NAMES : isMH ? MH_CITY_NAMES : WB_CITY_NAMES;
+  const isWB = state === "West Bengal";
+  const hubs: readonly string[] = isUP
+    ? KEY_HUBS
+    : isMH
+      ? MH_KEY_HUBS
+      : isWB
+        ? WB_KEY_HUBS
+        : BR_KEY_HUBS;
+  const all: string[] = isUP
+    ? DISTRICT_NAMES
+    : isMH
+      ? MH_CITY_NAMES
+      : isWB
+        ? WB_CITY_NAMES
+        : BR_CITY_NAMES;
   const label = (d: string) => (isUP ? (DISTRICT_LABEL[d] ?? d) : d);
 
   return (
@@ -55,12 +69,20 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
             ? "Select any of the 75 Uttar Pradesh districts"
             : isMH
               ? "Select a Maharashtra city"
-              : "Select a West Bengal city"
+              : isWB
+                ? "Select a West Bengal city"
+                : "Select a Bihar city"
         }
         className="glass w-full px-4 py-3 font-mono text-xs uppercase tracking-[0.12em] text-white outline-none focus:border-white/60"
       >
         <option value="" className="bg-black">
-          {isUP ? t.region.allUP : isMH ? t.region.moreMH : t.region.moreWB}
+          {isUP
+            ? t.region.allUP
+            : isMH
+              ? t.region.moreMH
+              : isWB
+                ? t.region.moreWB
+                : t.region.moreBR}
         </option>
         {all.map((d) => (
           <option key={d} value={d} className="bg-black">

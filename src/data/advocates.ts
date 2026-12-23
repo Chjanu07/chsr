@@ -3,6 +3,7 @@ import { build, type Row } from "@/data/build";
 import { ROWS_UP_2 } from "@/data/advocates-up-2";
 import { ROWS_MH } from "@/data/advocates-mh";
 import { ROWS_WB } from "@/data/advocates-wb";
+import { ROWS_BR } from "@/data/advocates-br";
 
 /**
  * Sources: UP_Lawyers_Directory_Sample.xlsx (41), UP_Lawyers_Directory_Sample-2.xlsx (+50),
@@ -65,4 +66,5 @@ export const ADVOCATES: Lawyer[] = [
   ...ROWS_UP_2.map((r, i) => build(r, `up-${pad(ROWS_UP_1.length + i + 1)}`, "Uttar Pradesh")),
   ...ROWS_MH.map((r, i) => build(r, `mh-${pad(i + 1)}`, "Maharashtra")),
   ...ROWS_WB.map((r, i) => build(r, `wb-${pad(i + 1)}`, "West Bengal")),
+  ...ROWS_BR.map((r, i) => build(r, `br-${pad(i + 1)}`, "Bihar")),
 ];

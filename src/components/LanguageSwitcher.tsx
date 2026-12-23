@@ -21,7 +21,7 @@ export function LanguageSwitcher() {
   const current = LANG_LIST.find((l) => l.code === lang) ?? LANG_LIST[0];
 
   return (
-    <div ref={ref} className="relative flex items-center gap-2">
+    <div ref={ref} dir="ltr" className="relative flex items-center gap-2">
       {lang !== "en" && (
         <button
           type="button"
@@ -51,7 +51,7 @@ export function LanguageSwitcher() {
       </button>
 
       {open && (
-        <div className="glass absolute right-0 top-full mt-2 w-52 rounded-xl border border-white/25 bg-black/95 p-1.5 shadow-2xl">
+        <div className="glass absolute right-0 top-full mt-2 max-h-80 w-56 overflow-y-auto rounded-xl border border-white/25 bg-black/95 p-1.5 shadow-2xl">
           {LANG_LIST.map((item) => {
             const active = item.code === lang;
             return (
@@ -68,7 +68,7 @@ export function LanguageSwitcher() {
                     : "text-white/80 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <span lang={item.code} className="font-medium">
+                <span lang={item.code} dir={item.rtl ? "rtl" : "ltr"} className="font-medium">
                   {item.native}
                 </span>
                 <span className="font-mono text-[10px] uppercase opacity-70">{item.english}</span>

@@ -6,6 +6,7 @@ import { ADVOCATES } from "@/data/advocates";
 import { DISTRICT_LABEL, UP_DISTRICTS } from "@/data/up-districts";
 import { MH_CITIES } from "@/data/mh-cities";
 import { WB_CITIES } from "@/data/wb-cities";
+import { BR_CITIES } from "@/data/br-cities";
 import { SITE } from "@/lib/config";
 import { practiceYears, stateOf, tiersOf, withDistance } from "@/lib/geo";
 import type {
@@ -18,11 +19,12 @@ import { AdvocateCard } from "@/components/AdvocateCard";
 import { RegionSelector } from "@/components/RegionSelector";
 import { useLanguage } from "@/components/LanguageProvider";
 
-const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal"];
+const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal", "Bihar"];
 const COUNTS: Record<StateName, number> = {
   "Uttar Pradesh": ADVOCATES.filter((l) => l.state === "Uttar Pradesh").length,
   Maharashtra: ADVOCATES.filter((l) => l.state === "Maharashtra").length,
   "West Bengal": ADVOCATES.filter((l) => l.state === "West Bengal").length,
+  Bihar: ADVOCATES.filter((l) => l.state === "Bihar").length,
 };
 const COURT_FILTERS: CourtFilter[] = ["All", "District Court", "High Court", "Supreme Court"];
 const EXPERIENCE_VALUES = [0, 5, 15, 30];
@@ -133,7 +135,9 @@ export function DirectorySection() {
         ? UP_DISTRICTS[name]
         : state === "Maharashtra"
           ? MH_CITIES[name]
-          : WB_CITIES[name];
+          : state === "West Bengal"
+            ? WB_CITIES[name]
+            : BR_CITIES[name];
     if (!coords) return;
     setOrigin({
       key: name,
@@ -361,6 +365,12 @@ export function DirectorySection() {
         {state === "West Bengal" && (
           <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
             {t.dir.wbNote}
+          </p>
+        )}
+
+        {state === "Bihar" && (
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+            {t.dir.brNote}
           </p>
         )}
 

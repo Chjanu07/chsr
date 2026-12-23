@@ -13,7 +13,6 @@ import {
   DICTIONARY,
   LANG_LIST,
   REGIONAL_PROMPTS,
-  STATE_TO_LANG,
   type Dict,
   type Lang,
 } from "@/lib/i18n";
@@ -57,6 +56,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setLangState(next);
     if (typeof document !== "undefined") {
       document.documentElement.lang = next;
+      document.documentElement.dir = next === "ur" ? "rtl" : "ltr";
     }
     if (persist && typeof window !== "undefined") {
       try {
@@ -92,12 +92,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const pickDirectLang = useCallback(
     (next: Lang) => {
       applyLang(next, true);
-      if (next === "hi") {
-        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Uttar Pradesh" }));
-      } else if (next === "mr") {
+      if (next === "mr") {
         window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Maharashtra" }));
       } else if (next === "bn") {
         window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "West Bengal" }));
+      } else if (next === "mai" || next === "mag" || next === "bho") {
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Bihar" }));
+      } else if (next === "hi") {
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Uttar Pradesh" }));
       }
       setStep("closed");
     },
@@ -121,7 +123,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
           setStep("confirm-regional");
         } else {
           setFallbackNote(
-            "You appear to be outside UP, Maharashtra & West Bengal. Keep English or pick a language below.",
+            "You appear to be outside UP, Maharashtra, West Bengal & Bihar. Keep English or pick a language below.",
           );
           setStep("fallback");
         }
@@ -149,12 +151,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
       {step !== "closed" && (
         <div
+          dir="ltr"
           role="dialog"
           aria-modal="true"
           aria-label="Language selection"
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm"
         >
-          <div className="glass relative w-full max-w-lg rounded-2xl border border-white/25 bg-black/95 p-6 shadow-2xl sm:p-8">
+          <div className="glass relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/25 bg-black/95 p-6 shadow-2xl sm:p-8">
             <button
               type="button"
               onClick={dismissToEnglish}
@@ -168,7 +171,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
               <div>
                 <p className="label-mono flex items-center gap-2 text-white/70">
                   <Globe size={13} strokeWidth={1.5} />
-                  LANGUAGE • भाषा • ভাষা
+                  LANGUAGE • भाषा • ভাষা • زبان
                 </p>
                 <h2 className="display mt-4 text-2xl leading-snug text-white sm:text-3xl">
                   Share your location to set your language
@@ -177,6 +180,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
                   <p lang="hi">अपनी क्षेत्रीय भाषा के लिए लोकेशन की अनुमति दें</p>
                   <p lang="mr">तुमच्या प्रादेशिक भाषेसाठी लोकेशनची परवानगी द्या</p>
                   <p lang="bn">আপনার আঞ্চলিক ভাষার জন্য লোকেশনের অনুমতি দিন</p>
+                  <p lang="ur" dir="rtl" className="text-right">
+                    اپنی علاقائی زبان کے لیے لوکیشن کی اجازت دیں
+                  </p>
                 </div>
 
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -208,6 +214,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
                         key={item.code}
                         type="button"
                         lang={item.code}
+                        dir={item.rtl ? "rtl" : "ltr"}
                         onClick={() => pickDirectLang(item.code)}
                         className="border border-white/25 px-3 py-1.5 text-xs text-white/80 transition-colors hover:border-white hover:bg-white hover:text-black"
                       >
@@ -225,35 +232,49 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
                   LOCATION DETECTED • {regional.stateLabel}
                 </p>
                 <h2
-                  lang={regional.lang}
+                  lang={regional.primaryLang}
                   className="display mt-4 text-2xl leading-snug text-white sm:text-3xl"
                 >
                   {regional.question}
                 </h2>
                 <p className="mt-3 text-sm text-ash">{regional.subEn}</p>
 
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                  <button
-                    type="button"
-                    lang={regional.lang}
-                    onClick={() => {
-                      applyLang(STATE_TO_LANG[detectedState], true);
-                      setStep("closed");
-                    }}
-                    className="flex-1 bg-white px-5 py-3.5 text-sm font-medium text-black transition-opacity hover:opacity-85"
-                  >
-                    {regional.switchBtn}
-                  </button>
+                <div className="mt-6 grid grid-cols-2 gap-3">
+                  {regional.options.map((opt, idx) => (
+                    <button
+                      key={opt.lang}
+                      type="button"
+                      lang={opt.lang}
+                      dir={opt.lang === "ur" ? "rtl" : "ltr"}
+                      onClick={() => {
+                        applyLang(opt.lang, true);
+                        setStep("closed");
+                      }}
+                      className={`border px-4 py-3 text-left transition-opacity hover:opacity-85 ${
+                        idx === 0
+                          ? "border-white bg-white text-black"
+                          : "border-white/35 bg-white/10 text-white hover:bg-white hover:text-black"
+                      } ${regional.options.length === 1 ? "col-span-2" : ""}`}
+                    >
+                      <span className="block text-sm font-medium">{opt.label}</span>
+                      <span
+                        dir="ltr"
+                        className="block font-mono text-[10px] uppercase opacity-70"
+                      >
+                        {opt.sub}
+                      </span>
+                    </button>
+                  ))}
                   <button
                     type="button"
                     onClick={dismissToEnglish}
-                    className="border border-white/40 px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:border-white"
+                    className="col-span-2 border border-white/40 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:border-white"
                   >
                     {regional.keepEnBtn}
                   </button>
                 </div>
 
-                <p lang={regional.lang} className="mt-5 text-xs text-white/55">
+                <p lang={regional.primaryLang} className="mt-5 text-xs text-white/55">
                   {regional.escapeHint}
                 </p>
                 <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-white/40">
@@ -264,7 +285,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
             {step === "fallback" && (
               <div>
-                <p className="label-mono text-white/70">LANGUAGE • भाषा • ভাষা</p>
+                <p className="label-mono text-white/70">LANGUAGE • भाषा • ভাষা • زبان</p>
                 <h2 className="display mt-4 text-2xl text-white">Choose your language</h2>
                 <p className="mt-2 text-sm text-ash">{fallbackNote}</p>
 
@@ -274,6 +295,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
                       key={item.code}
                       type="button"
                       lang={item.code}
+                      dir={item.rtl ? "rtl" : "ltr"}
                       onClick={() => pickDirectLang(item.code)}
                       className={`border px-4 py-3 text-left transition-colors ${
                         item.code === "en"
@@ -282,7 +304,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
                       }`}
                     >
                       <span className="block text-sm font-medium">{item.native}</span>
-                      <span className="block font-mono text-[10px] uppercase opacity-70">
+                      <span
+                        dir="ltr"
+                        className="block font-mono text-[10px] uppercase opacity-70"
+                      >
                         {item.english}
                       </span>
                     </button>
