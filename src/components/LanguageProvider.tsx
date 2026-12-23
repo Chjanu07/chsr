@@ -98,6 +98,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "West Bengal" }));
       } else if (next === "mai" || next === "mag" || next === "bho") {
         window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Bihar" }));
+      } else if (next === "mwr") {
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Rajasthan" }));
       } else if (next === "hi") {
         window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Uttar Pradesh" }));
       }
@@ -123,7 +125,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
           setStep("confirm-regional");
         } else {
           setFallbackNote(
-            "You appear to be outside UP, Maharashtra, West Bengal & Bihar. Keep English or pick a language below.",
+            "You appear to be outside UP, Maharashtra, West Bengal, Bihar & Rajasthan. Keep English or pick a language below.",
           );
           setStep("fallback");
         }
@@ -171,7 +173,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
               <div>
                 <p className="label-mono flex items-center gap-2 text-white/70">
                   <Globe size={13} strokeWidth={1.5} />
-                  LANGUAGE • भाषा • ভাষা • زبان
+                  LANGUAGE • भाषा • ভাষা • ਭਾਸ਼ਾ • زبان
                 </p>
                 <h2 className="display mt-4 text-2xl leading-snug text-white sm:text-3xl">
                   Share your location to set your language
@@ -180,6 +182,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
                   <p lang="hi">अपनी क्षेत्रीय भाषा के लिए लोकेशन की अनुमति दें</p>
                   <p lang="mr">तुमच्या प्रादेशिक भाषेसाठी लोकेशनची परवानगी द्या</p>
                   <p lang="bn">আপনার আঞ্চলিক ভাষার জন্য লোকেশনের অনুমতি দিন</p>
+                  <p lang="pa">ਆਪਣੀ ਖੇਤਰੀ ਭਾਸ਼ਾ ਲਈ ਲੋਕੇਸ਼ਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ</p>
                   <p lang="ur" dir="rtl" className="text-right">
                     اپنی علاقائی زبان کے لیے لوکیشن کی اجازت دیں
                   </p>
@@ -285,7 +288,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
             {step === "fallback" && (
               <div>
-                <p className="label-mono text-white/70">LANGUAGE • भाषा • ভাষা • زبان</p>
+                <p className="label-mono text-white/70">LANGUAGE • भाषा • ভাষা • ਭਾਸ਼ਾ • زبان</p>
                 <h2 className="display mt-4 text-2xl text-white">Choose your language</h2>
                 <p className="mt-2 text-sm text-ash">{fallbackNote}</p>
 

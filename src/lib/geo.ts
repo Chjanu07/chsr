@@ -25,6 +25,7 @@ export const UP_BOUNDS = { minLat: 23.8, maxLat: 30.5, minLng: 77.0, maxLng: 84.
 export const MH_BOUNDS = { minLat: 15.6, maxLat: 22.1, minLng: 72.6, maxLng: 80.9 };
 export const WB_BOUNDS = { minLat: 21.5, maxLat: 27.3, minLng: 85.8, maxLng: 89.9 };
 export const BR_BOUNDS = { minLat: 24.25, maxLat: 27.55, minLng: 83.3, maxLng: 88.25 };
+export const RJ_BOUNDS = { minLat: 23.05, maxLat: 30.2, minLng: 69.5, maxLng: 78.2 };
 
 type Poly = readonly (readonly [number, number])[];
 
@@ -41,11 +42,20 @@ const WB_POLY: Poly = [
   [25.55, 87.9], [26.15, 88.15], [26.65, 88.0],
 ];
 
+const RJ_POLY: Poly = [
+  [30.18, 73.88], [29.6, 75.0], [28.25, 76.0], [27.95, 76.95],
+  [27.45, 77.45], [27.15, 77.6], [26.65, 78.0], [26.4, 77.6],
+  [25.2, 76.6], [23.95, 76.2], [23.1, 74.45], [24.1, 73.0],
+  [24.6, 71.95], [25.45, 70.9], [26.9, 69.5], [28.0, 70.5],
+  [29.1, 72.6],
+];
+
 const UP_POLY: Poly = [
   [30.4, 77.55], [29.5, 78.9], [28.9, 80.1], [27.5, 83.85],
   [26.7, 83.95], [26.0, 84.05], [25.5, 83.78], [24.45, 83.32],
-  [23.85, 82.8], [24.8, 80.8], [24.2, 78.2], [26.8, 77.4],
-  [28.9, 77.05],
+  [23.85, 82.8], [24.8, 80.8], [24.2, 78.2], [26.65, 78.0],
+  [27.05, 77.65], [27.6, 77.45], [28.35, 77.45], [28.75, 77.3],
+  [29.95, 77.15],
 ];
 
 const MH_POLY: Poly = [
@@ -74,6 +84,7 @@ export function isInsideUP(c: Coordinates): boolean {
 export function stateOf(c: Coordinates): StateName | null {
   if (pointInPoly(c, BR_POLY)) return "Bihar";
   if (pointInPoly(c, WB_POLY)) return "West Bengal";
+  if (pointInPoly(c, RJ_POLY)) return "Rajasthan";
   if (pointInPoly(c, UP_POLY)) return "Uttar Pradesh";
   if (pointInPoly(c, MH_POLY)) return "Maharashtra";
   return null;
@@ -115,7 +126,7 @@ export function tiersOf(l: Lawyer): CourtTier[] {
   return [l.courtType];
 }
 
-/** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Patna Principal Seat" */
+/** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Jodhpur Principal Seat" */
 export function benchLabel(l: Lawyer): string | null {
   if (!l.coordinates) return null;
   if (l.courtType === "District Court") return `${l.locationDistrict} District Court`;
@@ -136,6 +147,11 @@ export function benchLabel(l: Lawyer): string | null {
     if (l.locationDistrict === "Jalpaiguri") return "Jalpaiguri Circuit Bench";
     return l.locationDistrict;
   }
-  if (l.locationDistrict === "Patna") return "Patna Principal Seat";
+  if (l.state === "Bihar") {
+    if (l.locationDistrict === "Patna") return "Patna Principal Seat";
+    return l.locationDistrict;
+  }
+  if (l.locationDistrict === "Jodhpur") return "Jodhpur Principal Seat";
+  if (l.locationDistrict === "Jaipur") return "Jaipur Bench";
   return l.locationDistrict;
 }

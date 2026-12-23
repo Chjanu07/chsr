@@ -5,6 +5,7 @@ import {
   JetBrains_Mono,
   Noto_Serif_Devanagari,
   Noto_Serif_Bengali,
+  Noto_Serif_Gurmukhi,
   Noto_Nastaliq_Urdu,
 } from "next/font/google";
 import "./globals.css";
@@ -39,6 +40,13 @@ const bengali = Noto_Serif_Bengali({
   display: "swap",
 });
 
+const gurmukhi = Noto_Serif_Gurmukhi({
+  subsets: ["gurmukhi", "latin"],
+  weight: ["400"],
+  variable: "--font-gurmukhi",
+  display: "swap",
+});
+
 const urdu = Noto_Nastaliq_Urdu({
   subsets: ["arabic", "latin"],
   weight: ["400"],
@@ -53,9 +61,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CH & SR LLP — Advocate Radar | UP, Maharashtra, West Bengal & Bihar",
+  title: "CH & SR LLP — Advocate Radar | UP, Maharashtra, West Bengal, Bihar & Rajasthan",
   description:
-    "Find advocates within your radius across Uttar Pradesh, Maharashtra, West Bengal and Bihar. District Court, High Court and Supreme Court representation.",
+    "Find advocates within your radius across Uttar Pradesh, Maharashtra, West Bengal, Bihar and Rajasthan. District Court, High Court and Supreme Court representation.",
 };
 
 export const viewport: Viewport = {
@@ -68,7 +76,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${alice.variable} ${deva.variable} ${bengali.variable} ${urdu.variable} ${jetbrains.variable}`}
+      className={`${inter.variable} ${alice.variable} ${deva.variable} ${bengali.variable} ${gurmukhi.variable} ${urdu.variable} ${jetbrains.variable}`}
     >
       <body>
         <AdaptiveFPSProvider>

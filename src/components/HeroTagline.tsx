@@ -8,7 +8,13 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import type { Lang } from "@/lib/i18n";
 import type { StateName } from "@/types/lawyer";
 
-const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal", "Bihar"];
+const STATES: StateName[] = [
+  "Uttar Pradesh",
+  "Maharashtra",
+  "West Bengal",
+  "Bihar",
+  "Rajasthan",
+];
 
 const DEFAULT_TAGLINE = { text: "न्याय ही धर्म है", lang: "hi" };
 
@@ -17,6 +23,7 @@ const TAGLINES: Record<StateName, { text: string; lang: string }> = {
   Maharashtra: { text: "न्याय हाच धर्म", lang: "mr" },
   "West Bengal": { text: "ন্যায়ই ধর্ম", lang: "bn" },
   Bihar: { text: "न्याय ही धर्म बा", lang: "bho" },
+  Rajasthan: { text: "न्याय ही धरम है", lang: "mwr" },
 };
 
 const BIHAR_LANG_TAGLINES: Partial<Record<Lang, { text: string; lang: string }>> = {
@@ -24,6 +31,12 @@ const BIHAR_LANG_TAGLINES: Partial<Record<Lang, { text: string; lang: string }>>
   mai: { text: "न्याय टा धर्म अछि", lang: "mai" },
   mag: { text: "न्याय ही धर्म हइ", lang: "mag" },
   ur: { text: "انصاف ہی دھرم ہے", lang: "ur" },
+};
+
+const GLOBAL_LANG_TAGLINES: Partial<Record<Lang, { text: string; lang: string }>> = {
+  ur: { text: "انصاف ہی دھرم ہے", lang: "ur" },
+  pa: { text: "ਨਿਆਂ ਹੀ ਧਰਮ ਹੈ", lang: "pa" },
+  mwr: { text: "न्याय ही धरम है", lang: "mwr" },
 };
 
 export function HeroTagline() {
@@ -47,11 +60,11 @@ export function HeroTagline() {
   const current =
     selected === "Bihar" && BIHAR_LANG_TAGLINES[lang]
       ? BIHAR_LANG_TAGLINES[lang]!
-      : selected
-        ? TAGLINES[selected]
-        : lang === "ur"
-          ? { text: "انصاف ہی دھرم ہے", lang: "ur" }
-          : DEFAULT_TAGLINE;
+      : selected === "Rajasthan" && lang === "pa"
+        ? GLOBAL_LANG_TAGLINES.pa!
+        : selected
+          ? TAGLINES[selected]
+          : GLOBAL_LANG_TAGLINES[lang] ?? DEFAULT_TAGLINE;
 
   return (
     <>

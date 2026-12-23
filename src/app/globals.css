@@ -106,3 +106,6 @@ body {
 
 [lang="bho"], [lang="mai"], [lang="mag"] { font-family: var(--font-deva), var(--font-inter), sans-serif; }
 [lang="ur"] { font-family: var(--font-urdu), serif; line-height: 1.9; }
+
+[lang="mwr"] { font-family: var(--font-deva), var(--font-inter), sans-serif; }
+[lang="pa"] { font-family: var(--font-gurmukhi), var(--font-inter), sans-serif; }
