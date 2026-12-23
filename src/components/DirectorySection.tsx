@@ -110,10 +110,16 @@ export function DirectorySection() {
       return;
     }
     setGeoMsg(t.dir.geoLocating);
+    window.dispatchEvent(new Event("chsr:locating"));
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const st = stateOf(coords);
+        window.dispatchEvent(
+          new CustomEvent("chsr:origin", {
+            detail: { coords, label: "Your live location", source: "gps", state: st },
+          }),
+        );
         if (!st) {
           setGeoMsg(t.dir.geoOutside);
           return;
@@ -125,7 +131,11 @@ export function DirectorySection() {
         setSort("distance");
         setGeoMsg(`${t.dir.geoActive} • ${t.states[st]}`);
       },
-      (err) => setGeoMsg(err.code === 1 ? t.dir.geoDenied : t.dir.geoFailed),
+      (err) => {
+        const msg = err.code === 1 ? t.dir.geoDenied : t.dir.geoFailed;
+        setGeoMsg(msg);
+        window.dispatchEvent(new CustomEvent("chsr:locate-error", { detail: msg }));
+      },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
     );
   }, [t]);
@@ -144,6 +154,22 @@ export function DirectorySection() {
     return () => window.removeEventListener("chsr:state", onState);
   }, [switchState]);
 
+  useEffect(() => {
+    const onOrigin = (e: Event) => {
+      const detail = (e as CustomEvent<{ coords: Coordinates; label: string; source: "gps" | "place"; state: StateName | null } | null>).detail;
+      if (!detail || detail.source !== "gps") return;
+      if (detail.state && STATES.includes(detail.state)) {
+        setState(detail.state);
+        setDistrict("All");
+        setOrigin({ key: "live", label: t.dir.geoActive, coords: detail.coords });
+        setSort("distance");
+        setGeoMsg(`${t.dir.geoActive} • ${t.states[detail.state]}`);
+      }
+    };
+    window.addEventListener("chsr:origin", onOrigin);
+    return () => window.removeEventListener("chsr:origin", onOrigin);
+  }, [t]);
+
   const pickPlace = (name: string) => {
     const coords =
       state === "Uttar Pradesh"
@@ -160,13 +186,15 @@ export function DirectorySection() {
                   ? AP_CITIES[name]
                   : KA_CITIES[name];
     if (!coords) return;
-    setOrigin({
-      key: name,
-      label: state === "Uttar Pradesh" ? (DISTRICT_LABEL[name] ?? name) : name,
-      coords,
-    });
+    const label = state === "Uttar Pradesh" ? (DISTRICT_LABEL[name] ?? name) : name;
+    setOrigin({ key: name, label, coords });
     setSort("distance");
     setGeoMsg("");
+    window.dispatchEvent(
+      new CustomEvent("chsr:origin", {
+        detail: { coords, label, source: "place", state },
+      }),
+    );
   };
 
   const districts = useMemo(() => {
@@ -289,7 +317,11 @@ export function DirectorySection() {
                   max={SITE.maxRadiusKm}
                   step={5}
                   value={radius}
-                  onChange={(e) => setRadius(Number(e.target.value))}
+                  onChange={(e) => {
+                    const next = Number(e.target.value);
+                    setRadius(next);
+                    window.dispatchEvent(new CustomEvent("chsr:radius", { detail: next }));
+                  }}
                   className="w-full accent-white"
                 />
                 <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">

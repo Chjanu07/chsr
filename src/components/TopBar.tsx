@@ -1,11 +1,22 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { MapPin, Phone, Mail } from "lucide-react";
 import { SITE } from "@/lib/config";
 import { useLanguage } from "@/components/LanguageProvider";
 
 export function TopBar() {
   const { t } = useLanguage();
+  const [locked, setLocked] = useState(false);
+
+  useEffect(() => {
+    const onOrigin = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      setLocked(Boolean(detail));
+    };
+    window.addEventListener("chsr:origin", onOrigin);
+    return () => window.removeEventListener("chsr:origin", onOrigin);
+  }, []);
 
   return (
     <div className="border-b border-hairline bg-black">
@@ -35,7 +46,7 @@ export function TopBar() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-60" />
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
           </span>
-          {t.topBarStatus}
+          {locked ? t.topBarStatus.replace("STANDBY", "LOCKED") : t.topBarStatus}
         </span>
       </div>
     </div>

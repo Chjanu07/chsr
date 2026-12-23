@@ -34,7 +34,7 @@ export default function Home() {
             <HeroCopy />
           </div>
 
-          <div className="relative mx-auto aspect-square w-full max-w-xl p-6">
+          <div className="relative mx-auto w-full max-w-xl p-5 sm:p-6">
             <span className="bracket bracket-tl" />
             <span className="bracket bracket-tr" />
             <span className="bracket bracket-bl" />

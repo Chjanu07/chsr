@@ -186,3 +186,13 @@ export function benchLabel(l: Lawyer): string | null {
   if (l.locationDistrict === "Kalaburagi") return "Kalaburagi Bench";
   return l.locationDistrict;
 }
+
+/** Initial compass bearing in degrees (0 = North, 90 = East, 180 = South, 270 = West) */
+export function bearingDeg(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const p1 = toRad(lat1);
+  const p2 = toRad(lat2);
+  const dL = toRad(lng2 - lng1);
+  const y = Math.sin(dL) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dL);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}

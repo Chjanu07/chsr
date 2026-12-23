@@ -119,10 +119,17 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       return;
     }
     setDetecting(true);
+    window.dispatchEvent(new Event("chsr:locating"));
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setDetecting(false);
-        const st = stateOf({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const st = stateOf(coords);
+        window.dispatchEvent(
+          new CustomEvent("chsr:origin", {
+            detail: { coords, label: "Your live location", source: "gps", state: st },
+          }),
+        );
         if (st) {
           setDetectedState(st);
           window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: st }));
@@ -140,6 +147,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
           err.code === 1
             ? "Location permission was denied. You can pick your language manually below."
             : "Could not read your GPS location. Pick your language manually below.",
+        );
+        window.dispatchEvent(
+          new CustomEvent("chsr:locate-error", {
+            detail: err.code === 1 ? "GPS permission denied" : "Could not read GPS",
+          }),
         );
         setStep("fallback");
       },
