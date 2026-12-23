@@ -224,191 +224,212 @@ export function DirectorySection() {
           </p>
         </ScrollReveal>
 
-        <div className="glass mt-10 grid gap-8 rounded-2xl p-6 lg:grid-cols-2">
-          <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
-            <span className="label-mono mr-2">{t.dir.stateLabel}</span>
-            {STATES.map((s) => (
-              <Pill key={s} active={state === s} onClick={() => switchState(s)}>
-                {t.states[s]} ({COUNTS[s]})
-              </Pill>
-            ))}
-          </div>
-
-          <div className="space-y-6">
-            <div>
-              <button
-                type="button"
-                onClick={locate}
-                className="inline-flex items-center gap-2 bg-white px-5 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-black transition-opacity hover:opacity-85"
-              >
-                <LocateFixed size={14} strokeWidth={1.5} />
-                {t.dir.enableRadar}
-              </button>
-              {geoMsg && (
-                <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ash" role="status">
-                  {geoMsg}
-                </p>
-              )}
-            </div>
-            <RegionSelector state={state} selected={origin?.key ?? null} onSelect={pickPlace} />
-          </div>
-
-          <div className="space-y-6">
-            <div>
-              <div className="mb-3 flex items-baseline justify-between">
-                <label htmlFor="radius" className="label-mono">
-                  {t.dir.searchRadius}
-                </label>
-                <span className="font-mono text-sm text-white">{radius} km</span>
-              </div>
-              <input
-                id="radius"
-                type="range"
-                min={SITE.minRadiusKm}
-                max={SITE.maxRadiusKm}
-                step={5}
-                value={radius}
-                onChange={(e) => setRadius(Number(e.target.value))}
-                className="w-full accent-white"
-              />
-              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
-                {origin ? `${t.dir.fromPrefix} ${origin.label}` : t.dir.radiusHint}
-              </p>
+        <ScrollReveal variant="panel" distance={26} className="mt-10">
+          <div className="glass grid gap-8 rounded-2xl p-6 lg:grid-cols-2">
+            <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
+              <span className="label-mono mr-2">{t.dir.stateLabel}</span>
+              {STATES.map((s) => (
+                <Pill key={s} active={state === s} onClick={() => switchState(s)}>
+                  {t.states[s]} ({COUNTS[s]})
+                </Pill>
+              ))}
             </div>
 
-            <div className="relative">
-              <Search
-                size={14}
-                strokeWidth={1.5}
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash"
-              />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t.dir.searchPlaceholder}
-                aria-label={t.dir.searchPlaceholder}
-                className="glass w-full py-3 pl-11 pr-10 text-sm text-white outline-none placeholder:text-white/40 focus:border-white/60"
-              />
-              {query && (
+            <div className="space-y-6">
+              <div>
                 <button
                   type="button"
-                  onClick={() => setQuery("")}
-                  aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ash hover:text-white"
+                  onClick={locate}
+                  className="inline-flex items-center gap-2 bg-white px-5 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-black transition-opacity hover:opacity-85"
                 >
-                  <X size={14} strokeWidth={1.5} />
+                  <LocateFixed size={14} strokeWidth={1.5} />
+                  {t.dir.enableRadar}
                 </button>
-              )}
+                {geoMsg && (
+                  <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ash" role="status">
+                    {geoMsg}
+                  </p>
+                )}
+              </div>
+              <RegionSelector state={state} selected={origin?.key ?? null} onSelect={pickPlace} />
             </div>
-          </div>
 
-          <div className="grid gap-6 border-t border-hairline pt-6 lg:col-span-2 lg:grid-cols-3">
-            <div>
-              <p className="label-mono mb-3">{t.dir.courtLevel}</p>
-              <div className="flex flex-wrap gap-2">
-                {COURT_FILTERS.map((c) => (
-                  <Pill key={c} active={court === c} onClick={() => setCourt(c)}>
-                    {t.courts[c]}
-                  </Pill>
-                ))}
+            <div className="space-y-6">
+              <div>
+                <div className="mb-3 flex items-baseline justify-between">
+                  <label htmlFor="radius" className="label-mono">
+                    {t.dir.searchRadius}
+                  </label>
+                  <span className="font-mono text-sm text-white">{radius} km</span>
+                </div>
+                <input
+                  id="radius"
+                  type="range"
+                  min={SITE.minRadiusKm}
+                  max={SITE.maxRadiusKm}
+                  step={5}
+                  value={radius}
+                  onChange={(e) => setRadius(Number(e.target.value))}
+                  className="w-full accent-white"
+                />
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
+                  {origin ? `${t.dir.fromPrefix} ${origin.label}` : t.dir.radiusHint}
+                </p>
               </div>
-            </div>
-            <div>
-              <p className="label-mono mb-3">{t.dir.minPractice}</p>
-              <div className="flex flex-wrap gap-2">
-                {EXPERIENCE_VALUES.map((val) => (
-                  <Pill key={val} active={minYears === val} onClick={() => setMinYears(val)}>
-                    {val === 0 ? t.dir.all : `${val}${t.dir.yrsSuffix}`}
-                  </Pill>
-                ))}
-              </div>
-            </div>
-            <div>
-              <p className="label-mono mb-3">{t.dir.districtBench}</p>
-              <div className="flex flex-wrap gap-2">
-                {["All", ...districts].map((d) => (
-                  <Pill key={d} active={district === d} onClick={() => setDistrict(d)}>
-                    {d === "All" ? t.dir.all : d === state ? t.dir.districtSoon : d}
-                  </Pill>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ash">
-            {results.length} {results.length === 1 ? t.dir.foundOne : t.dir.foundMany}
-            {origin ? ` • ${radius} km ${t.dir.withinKm}` : ""}
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="label-mono">{t.dir.sort}</span>
-            <Pill active={sort === "experience"} onClick={() => setSort("experience")}>
-              {t.dir.experience}
-            </Pill>
-            <button
-              type="button"
-              disabled={!origin}
-              onClick={() => setSort("distance")}
-              aria-pressed={sort === "distance" && !!origin}
-              className={`border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
-                sort === "distance" && origin
-                  ? "border-white bg-white text-black"
-                  : "border-white/25 text-white/70 hover:border-white hover:text-white"
-              }`}
-            >
-              {t.dir.distance}
-            </button>
+              <div className="relative">
+                <Search
+                  size={14}
+                  strokeWidth={1.5}
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash"
+                />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t.dir.searchPlaceholder}
+                  aria-label={t.dir.searchPlaceholder}
+                  className="glass w-full py-3 pl-11 pr-10 text-sm text-white outline-none placeholder:text-white/40 focus:border-white/60"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ash hover:text-white"
+                  >
+                    <X size={14} strokeWidth={1.5} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="grid gap-6 border-t border-hairline pt-6 lg:col-span-2 lg:grid-cols-3">
+              <div>
+                <p className="label-mono mb-3">{t.dir.courtLevel}</p>
+                <div className="flex flex-wrap gap-2">
+                  {COURT_FILTERS.map((c) => (
+                    <Pill key={c} active={court === c} onClick={() => setCourt(c)}>
+                      {t.courts[c]}
+                    </Pill>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="label-mono mb-3">{t.dir.minPractice}</p>
+                <div className="flex flex-wrap gap-2">
+                  {EXPERIENCE_VALUES.map((val) => (
+                    <Pill key={val} active={minYears === val} onClick={() => setMinYears(val)}>
+                      {val === 0 ? t.dir.all : `${val}${t.dir.yrsSuffix}`}
+                    </Pill>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="label-mono mb-3">{t.dir.districtBench}</p>
+                <div className="flex flex-wrap gap-2">
+                  {["All", ...districts].map((d) => (
+                    <Pill key={d} active={district === d} onClick={() => setDistrict(d)}>
+                      {d === "All" ? t.dir.all : d === state ? t.dir.districtSoon : d}
+                    </Pill>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        </ScrollReveal>
+
+        <ScrollReveal variant="panel" distance={18} className="mt-10">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ash">
+              {results.length} {results.length === 1 ? t.dir.foundOne : t.dir.foundMany}
+              {origin ? ` • ${radius} km ${t.dir.withinKm}` : ""}
+            </p>
+            <div className="flex items-center gap-2">
+              <span className="label-mono">{t.dir.sort}</span>
+              <Pill active={sort === "experience"} onClick={() => setSort("experience")}>
+                {t.dir.experience}
+              </Pill>
+              <button
+                type="button"
+                disabled={!origin}
+                onClick={() => setSort("distance")}
+                aria-pressed={sort === "distance" && !!origin}
+                className={`border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
+                  sort === "distance" && origin
+                    ? "border-white bg-white text-black"
+                    : "border-white/25 text-white/70 hover:border-white hover:text-white"
+                }`}
+              >
+                {t.dir.distance}
+              </button>
+            </div>
+          </div>
+        </ScrollReveal>
 
         {state === "Maharashtra" && (
-          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            {t.dir.mhNote}
-          </p>
+          <ScrollReveal distance={14}>
+            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+              {t.dir.mhNote}
+            </p>
+          </ScrollReveal>
         )}
 
         {state === "West Bengal" && (
-          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            {t.dir.wbNote}
-          </p>
+          <ScrollReveal distance={14}>
+            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+              {t.dir.wbNote}
+            </p>
+          </ScrollReveal>
         )}
 
         {state === "Bihar" && (
-          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            {t.dir.brNote}
-          </p>
+          <ScrollReveal distance={14}>
+            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+              {t.dir.brNote}
+            </p>
+          </ScrollReveal>
         )}
 
         {origin && unplaced > 0 && (
-          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            {unplaced} {unplaced === 1 ? t.dir.unplacedOne : t.dir.unplacedMany}
-          </p>
+          <ScrollReveal distance={14}>
+            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+              {unplaced} {unplaced === 1 ? t.dir.unplacedOne : t.dir.unplacedMany}
+            </p>
+          </ScrollReveal>
         )}
 
         {results.length > 0 ? (
           <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {results.slice(0, shown).map((l) => (
-              <AdvocateCard key={l.id} lawyer={l} />
+            {results.slice(0, shown).map((l, idx) => (
+              <ScrollReveal
+                key={l.id}
+                variant="card"
+                distance={24 + (idx % 3) * 8}
+                delay={(idx % 3) * 0.04}
+              >
+                <AdvocateCard lawyer={l} />
+              </ScrollReveal>
             ))}
           </div>
         ) : (
-          <div className="glass mt-6 rounded-2xl p-10 text-center">
-            <p className="display text-2xl">{t.dir.noMatchTitle}</p>
-            <p className="mt-3 text-sm text-ash">{t.dir.noMatchBody}</p>
-            <button
-              type="button"
-              onClick={clearAll}
-              className="mt-6 border border-white/60 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:bg-white hover:text-black"
-            >
-              {t.dir.clearFilters}
-            </button>
-          </div>
+          <ScrollReveal variant="panel" distance={22} className="mt-6">
+            <div className="glass rounded-2xl p-10 text-center">
+              <p className="display text-2xl">{t.dir.noMatchTitle}</p>
+              <p className="mt-3 text-sm text-ash">{t.dir.noMatchBody}</p>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="mt-6 border border-white/60 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:bg-white hover:text-black"
+              >
+                {t.dir.clearFilters}
+              </button>
+            </div>
+          </ScrollReveal>
         )}
 
         {results.length > shown && (
-          <div className="mt-10 text-center">
+          <ScrollReveal variant="panel" distance={18} className="mt-10 text-center">
             <button
               type="button"
               onClick={() => setShown((s) => s + PAGE_SIZE)}
@@ -416,15 +437,17 @@ export function DirectorySection() {
             >
               {t.dir.showMore} ({results.length - shown} {t.dir.remaining})
             </button>
-          </div>
+          </ScrollReveal>
         )}
 
         {(court === "District Court" || court === "Supreme Court") && (
-          <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            {t.dir.moreCourtSoonPrefix}
-            {t.courts[court]}
-            {t.dir.moreCourtSoonSuffix}
-          </p>
+          <ScrollReveal distance={14}>
+            <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+              {t.dir.moreCourtSoonPrefix}
+              {t.courts[court]}
+              {t.dir.moreCourtSoonSuffix}
+            </p>
+          </ScrollReveal>
         )}
       </div>
     </section>

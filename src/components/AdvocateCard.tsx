@@ -29,7 +29,7 @@ export function AdvocateCard({ lawyer }: { lawyer: LawyerWithDistance }) {
   );
 
   return (
-    <article className="glass-card flex flex-col rounded-2xl p-6">
+    <article className="glass-card flex h-full flex-col rounded-2xl p-6">
       <div className="mb-4 flex items-start justify-between gap-3">
         <span className="border border-white/25 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-white/70">
           {lawyer.officialSource ? t.card.publicRoll : t.card.empanelment}
@@ -78,7 +78,7 @@ export function AdvocateCard({ lawyer }: { lawyer: LawyerWithDistance }) {
         {t.card.source} {lawyer.source}
       </p>
 
-      <div className="mt-6 flex gap-3 pt-1">
+      <div className="mt-auto flex gap-3 pt-6">
         <a
           href={`https://wa.me/${SITE.phoneRaw}?text=${message}`}
           target="_blank"
