@@ -1,6 +1,7 @@
 "use client";
 
 import { Soon } from "@/components/Soon";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import { useLanguage } from "@/components/LanguageProvider";
 
 interface Counts {
@@ -36,8 +37,12 @@ export function TiersSection({ counts }: { counts: Counts }) {
   return (
     <section id="tiers" className="relative scroll-mt-24 border-t border-hairline">
       <div id="courts" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-20">
-        <p className="label-mono mb-4">{t.tiers.kicker}</p>
-        <h2 className="display text-4xl leading-tight sm:text-5xl">{t.tiers.heading}</h2>
+        <ScrollReveal distance={18}>
+          <p className="label-mono mb-4">{t.tiers.kicker}</p>
+        </ScrollReveal>
+        <ScrollReveal distance={30}>
+          <h2 className="display text-4xl leading-tight sm:text-5xl">{t.tiers.heading}</h2>
+        </ScrollReveal>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {tiers.map((tier) => (
             <div key={tier.name} className="glass-card rounded-2xl p-8">

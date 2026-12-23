@@ -18,6 +18,7 @@ import type {
 import { AdvocateCard } from "@/components/AdvocateCard";
 import { RegionSelector } from "@/components/RegionSelector";
 import { useLanguage } from "@/components/LanguageProvider";
+import { ScrollReveal } from "@/components/ScrollReveal";
 
 const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal", "Bihar"];
 const COUNTS: Record<StateName, number> = {
@@ -209,13 +210,19 @@ export function DirectorySection() {
   return (
     <section id="directory" className="relative scroll-mt-24 border-t border-hairline">
       <div className="mx-auto max-w-7xl px-6 py-20">
-        <p className="label-mono mb-4">{t.dir.kicker}</p>
-        <h2 className="display text-4xl leading-tight sm:text-5xl">{t.dir.heading}</h2>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ash">
-          {t.dir.disclaimerPrefix}
-          {SITE.name}
-          {t.dir.disclaimerSuffix}
-        </p>
+        <ScrollReveal distance={18}>
+          <p className="label-mono mb-4">{t.dir.kicker}</p>
+        </ScrollReveal>
+        <ScrollReveal distance={30}>
+          <h2 className="display text-4xl leading-tight sm:text-5xl">{t.dir.heading}</h2>
+        </ScrollReveal>
+        <ScrollReveal distance={20}>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ash">
+            {t.dir.disclaimerPrefix}
+            {SITE.name}
+            {t.dir.disclaimerSuffix}
+          </p>
+        </ScrollReveal>
 
         <div className="glass mt-10 grid gap-8 rounded-2xl p-6 lg:grid-cols-2">
           <div className="flex flex-wrap items-center gap-2 lg:col-span-2">

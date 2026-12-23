@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { SITE } from "@/lib/config";
 import { useLanguage } from "@/components/LanguageProvider";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import type { Lang } from "@/lib/i18n";
 import type { StateName } from "@/types/lawyer";
 
@@ -53,45 +55,57 @@ export function HeroTagline() {
 
   return (
     <>
-      <div
-        role="group"
-        aria-label="Select state"
-        className="label-mono mb-6 flex flex-wrap items-center gap-x-2.5 gap-y-2"
-      >
-        {STATES.map((s) => {
-          const active = selected === s;
-          return (
-            <span key={s} className="inline-flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => choose(s)}
-                aria-pressed={active}
-                className={`cursor-pointer uppercase transition-colors ${
-                  active
-                    ? "text-white underline underline-offset-4"
-                    : "text-white/60 hover:text-white"
-                }`}
-              >
-                {t.states[s]}
-              </button>
-              <span aria-hidden="true" className="text-white/35">
-                •
+      <ScrollReveal variant="hero" distance={16} delay={0}>
+        <div
+          role="group"
+          aria-label="Select state"
+          className="label-mono mb-6 flex flex-wrap items-center gap-x-2.5 gap-y-2"
+        >
+          {STATES.map((s) => {
+            const active = selected === s;
+            return (
+              <span key={s} className="inline-flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => choose(s)}
+                  aria-pressed={active}
+                  className={`cursor-pointer uppercase transition-colors ${
+                    active
+                      ? "text-white underline underline-offset-4"
+                      : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  {t.states[s]}
+                </button>
+                <span aria-hidden="true" className="text-white/35">
+                  •
+                </span>
               </span>
-            </span>
-          );
-        })}
-        <span className="text-white/60">
-          {SITE.maxRadiusKm} {t.hero.kmRadar}
-        </span>
-      </div>
+            );
+          })}
+          <span className="text-white/60">
+            {SITE.maxRadiusKm} {t.hero.kmRadar}
+          </span>
+        </div>
+      </ScrollReveal>
 
-      <h1
-        key={current.text}
-        lang={current.lang}
-        className="display text-6xl leading-[1.3] sm:text-7xl xl:text-8xl"
-      >
-        {current.text}
-      </h1>
+      <ScrollReveal variant="hero" distance={26} delay={0.08}>
+        <div className="-my-3 overflow-clip py-3">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.h1
+              key={current.text}
+              lang={current.lang}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -14 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="display text-6xl leading-[1.3] sm:text-7xl xl:text-8xl"
+            >
+              {current.text}
+            </motion.h1>
+          </AnimatePresence>
+        </div>
+      </ScrollReveal>
     </>
   );
 }
