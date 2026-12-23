@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SITE } from "@/lib/config";
+import { useLanguage } from "@/components/LanguageProvider";
 import type { StateName } from "@/types/lawyer";
 
 const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal"];
@@ -16,6 +17,7 @@ const TAGLINES: Record<StateName, { text: string; lang: string }> = {
 
 export function HeroTagline() {
   const [selected, setSelected] = useState<StateName | null>(null);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const onState = (e: Event) => {
@@ -54,7 +56,7 @@ export function HeroTagline() {
                     : "text-white/60 hover:text-white"
                 }`}
               >
-                {s}
+                {t.states[s]}
               </button>
               <span aria-hidden="true" className="text-white/35">
                 •
@@ -62,7 +64,9 @@ export function HeroTagline() {
             </span>
           );
         })}
-        <span className="text-white/60">{SITE.maxRadiusKm} KM ADVOCATE RADAR</span>
+        <span className="text-white/60">
+          {SITE.maxRadiusKm} {t.hero.kmRadar}
+        </span>
       </div>
 
       <h1

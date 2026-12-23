@@ -101,3 +101,5 @@ body {
   font-weight: 400;
   letter-spacing: 0;
 }
+
+[lang="bn"] { font-family: var(--font-bengali), var(--font-inter), sans-serif; }

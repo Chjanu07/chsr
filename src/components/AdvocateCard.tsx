@@ -1,7 +1,10 @@
+"use client";
+
 import { MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { CourtTierBadge } from "@/components/CourtTierBadge";
 import { Soon } from "@/components/Soon";
+import { useLanguage } from "@/components/LanguageProvider";
 import { SITE } from "@/lib/config";
 import { benchLabel, practiceLabel, tiersOf } from "@/lib/geo";
 import type { LawyerWithDistance } from "@/types/lawyer";
@@ -16,6 +19,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function AdvocateCard({ lawyer }: { lawyer: LawyerWithDistance }) {
+  const { t } = useLanguage();
   const tiers = tiersOf(lawyer);
   const years = practiceLabel(lawyer);
   const bench = benchLabel(lawyer);
@@ -28,11 +32,11 @@ export function AdvocateCard({ lawyer }: { lawyer: LawyerWithDistance }) {
     <article className="glass-card flex flex-col rounded-2xl p-6">
       <div className="mb-4 flex items-start justify-between gap-3">
         <span className="border border-white/25 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-white/70">
-          {lawyer.officialSource ? "Public roll" : "Empanelment list"}
+          {lawyer.officialSource ? t.card.publicRoll : t.card.empanelment}
         </span>
         <div className="flex flex-wrap justify-end gap-1.5">
-          {tiers.map((t) => (
-            <CourtTierBadge key={t} tier={t} />
+          {tiers.map((tier) => (
+            <CourtTierBadge key={tier} tier={tier} />
           ))}
         </div>
       </div>
@@ -43,28 +47,35 @@ export function AdvocateCard({ lawyer }: { lawyer: LawyerWithDistance }) {
       <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-white">
         {lawyer.distanceKm !== null ? (
           <>
-            {lawyer.distanceKm.toFixed(1)} km away{bench ? ` • ${bench}` : ""}
+            {lawyer.distanceKm.toFixed(1)} {t.card.kmAway}
+            {bench ? ` • ${bench}` : ""}
           </>
         ) : lawyer.coordinates ? (
-          <span className="text-white/50">Choose a location to see distance</span>
+          <span className="text-white/50">{t.card.chooseLocationForDist}</span>
         ) : (
           <span className="text-white/50">
-            Exact location: <Soon />
+            {t.card.exactLocation} <Soon />
           </span>
         )}
       </p>
 
       <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-hairline pt-5">
-        <Field label="Enrolment no.">{lawyer.enrolmentNumber ?? <Soon />}</Field>
-        <Field label="Practice">{years ?? <Soon />}</Field>
-        <Field label="Court">{lawyer.courtBenchDetail}</Field>
-        <Field label="District">
-          {lawyer.locationDistrict === lawyer.state ? <Soon /> : lawyer.locality ? `${lawyer.locationDistrict}, ${lawyer.locality}` : lawyer.locationDistrict}
+        <Field label={t.card.enrolmentNo}>{lawyer.enrolmentNumber ?? <Soon />}</Field>
+        <Field label={t.card.practice}>{years ?? <Soon />}</Field>
+        <Field label={t.card.court}>{lawyer.courtBenchDetail}</Field>
+        <Field label={t.card.district}>
+          {lawyer.locationDistrict === lawyer.state ? (
+            <Soon />
+          ) : lawyer.locality ? (
+            `${lawyer.locationDistrict}, ${lawyer.locality}`
+          ) : (
+            lawyer.locationDistrict
+          )}
         </Field>
       </dl>
 
       <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
-        Source: {lawyer.source}
+        {t.card.source} {lawyer.source}
       </p>
 
       <div className="mt-6 flex gap-3 pt-1">
@@ -75,7 +86,7 @@ export function AdvocateCard({ lawyer }: { lawyer: LawyerWithDistance }) {
           className="inline-flex flex-1 items-center justify-center gap-2 border border-white/60 px-4 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:bg-white hover:text-black"
         >
           <MessageCircle size={14} strokeWidth={1.5} />
-          Request consultation
+          {t.card.requestConsult}
         </a>
         <a
           href={`tel:+${SITE.phoneRaw}`}

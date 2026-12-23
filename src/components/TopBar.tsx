@@ -1,7 +1,12 @@
+"use client";
+
 import { MapPin, Phone, Mail } from "lucide-react";
 import { SITE } from "@/lib/config";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export function TopBar() {
+  const { t } = useLanguage();
+
   return (
     <div className="border-b border-hairline bg-black">
       <div className="label-mono mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-2">
@@ -30,7 +35,7 @@ export function TopBar() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-60" />
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
           </span>
-          SYSTEM LIVE • GPS STANDBY
+          {t.topBarStatus}
         </span>
       </div>
     </div>

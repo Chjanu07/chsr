@@ -2,12 +2,11 @@ import { TopBar } from "@/components/TopBar";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { RadarPreview } from "@/components/RadarPreview";
-import { LocateButton } from "@/components/LocateButton";
 import { DirectorySection } from "@/components/DirectorySection";
 import { TiersSection } from "@/components/TiersSection";
 import { HeroTagline } from "@/components/HeroTagline";
+import { HeroCopy } from "@/components/HeroCopy";
 import { ADVOCATES } from "@/data/advocates";
-import { SITE } from "@/lib/config";
 import { tiersOf } from "@/lib/geo";
 
 export default function Home() {
@@ -32,24 +31,7 @@ export default function Home() {
         >
           <div>
             <HeroTagline />
-            <p className="display mt-6 text-2xl leading-snug text-ash sm:text-3xl">
-              {SITE.tagline}
-            </p>
-            <p className="mt-8 max-w-md text-base leading-relaxed text-ash">
-              Locate advocates across District Courts, the Allahabad, Bombay and Calcutta High
-              Courts and the Supreme Court, ranked by distance from where you are.
-            </p>
-            <div className="mt-10 flex flex-wrap gap-4">
-              <LocateButton className="bg-white px-6 py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-black transition-opacity hover:opacity-85">
-                Enable live location radar
-              </LocateButton>
-              <a
-                href="#directory"
-                className="border border-white/40 px-6 py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-white transition-colors hover:border-white"
-              >
-                Browse directory →
-              </a>
-            </div>
+            <HeroCopy />
           </div>
 
           <div className="relative mx-auto aspect-square w-full max-w-xl p-6">

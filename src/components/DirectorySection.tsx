@@ -16,6 +16,7 @@ import type {
 } from "@/types/lawyer";
 import { AdvocateCard } from "@/components/AdvocateCard";
 import { RegionSelector } from "@/components/RegionSelector";
+import { useLanguage } from "@/components/LanguageProvider";
 
 const STATES: StateName[] = ["Uttar Pradesh", "Maharashtra", "West Bengal"];
 const COUNTS: Record<StateName, number> = {
@@ -24,16 +25,11 @@ const COUNTS: Record<StateName, number> = {
   "West Bengal": ADVOCATES.filter((l) => l.state === "West Bengal").length,
 };
 const COURT_FILTERS: CourtFilter[] = ["All", "District Court", "High Court", "Supreme Court"];
-const EXPERIENCE = [
-  { label: "All", value: 0 },
-  { label: "5+ Yrs", value: 5 },
-  { label: "15+ Yrs", value: 15 },
-  { label: "30+ Yrs", value: 30 },
-];
+const EXPERIENCE_VALUES = [0, 5, 15, 30];
 const PAGE_SIZE = 12;
 
 interface Origin {
-  key: string; // place name or "live"
+  key: string;
   label: string;
   coords: Coordinates;
 }
@@ -64,6 +60,7 @@ function Pill({
 }
 
 export function DirectorySection() {
+  const { t } = useLanguage();
   const [state, setState] = useState<StateName>("Uttar Pradesh");
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [geoMsg, setGeoMsg] = useState("");
@@ -92,37 +89,30 @@ export function DirectorySection() {
 
   const locate = useCallback(() => {
     if (!navigator.geolocation) {
-      setGeoMsg("Location is not supported in this browser. Choose a place below.");
+      setGeoMsg(t.dir.geoUnsupported);
       return;
     }
-    setGeoMsg("Locating…");
+    setGeoMsg(t.dir.geoLocating);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const st = stateOf(coords);
         if (!st) {
-          setGeoMsg(
-            "You appear to be outside Uttar Pradesh, Maharashtra, and West Bengal. Search covers these three states for now. Choose a place below.",
-          );
+          setGeoMsg(t.dir.geoOutside);
           return;
         }
         setState(st);
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: st }));
         setDistrict("All");
-        setOrigin({ key: "live", label: "Your live location", coords });
+        setOrigin({ key: "live", label: t.dir.geoActive, coords });
         setSort("distance");
-        setGeoMsg(`Live location active • ${st}`);
+        setGeoMsg(`${t.dir.geoActive} • ${t.states[st]}`);
       },
-      (err) =>
-        setGeoMsg(
-          err.code === 1
-            ? "Location permission was denied. Choose a place below."
-            : "Could not read your location. Choose a place below.",
-        ),
+      (err) => setGeoMsg(err.code === 1 ? t.dir.geoDenied : t.dir.geoFailed),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
     );
-  }, []);
+  }, [t]);
 
-  // The hero button fires this event
   useEffect(() => {
     window.addEventListener("chsr:locate", locate);
     return () => window.removeEventListener("chsr:locate", locate);
@@ -215,21 +205,20 @@ export function DirectorySection() {
   return (
     <section id="directory" className="relative scroll-mt-24 border-t border-hairline">
       <div className="mx-auto max-w-7xl px-6 py-20">
-        <p className="label-mono mb-4">ADVOCATE DIRECTORY • UP, MAHARASHTRA &amp; WEST BENGAL</p>
-        <h2 className="display text-4xl leading-tight sm:text-5xl">Find advocates near you</h2>
+        <p className="label-mono mb-4">{t.dir.kicker}</p>
+        <h2 className="display text-4xl leading-tight sm:text-5xl">{t.dir.heading}</h2>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ash">
-          Listings are compiled from public High Court rolls and bar council lists. Inclusion is
-          not an endorsement, and listed advocates are not affiliated with {SITE.name}. Verify an
-          advocate&apos;s current status before engaging.
+          {t.dir.disclaimerPrefix}
+          {SITE.name}
+          {t.dir.disclaimerSuffix}
         </p>
 
-        {/* Controls */}
         <div className="glass mt-10 grid gap-8 rounded-2xl p-6 lg:grid-cols-2">
           <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
-            <span className="label-mono mr-2">State</span>
+            <span className="label-mono mr-2">{t.dir.stateLabel}</span>
             {STATES.map((s) => (
               <Pill key={s} active={state === s} onClick={() => switchState(s)}>
-                {s} ({COUNTS[s]})
+                {t.states[s]} ({COUNTS[s]})
               </Pill>
             ))}
           </div>
@@ -242,7 +231,7 @@ export function DirectorySection() {
                 className="inline-flex items-center gap-2 bg-white px-5 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-black transition-opacity hover:opacity-85"
               >
                 <LocateFixed size={14} strokeWidth={1.5} />
-                Enable live location radar
+                {t.dir.enableRadar}
               </button>
               {geoMsg && (
                 <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ash" role="status">
@@ -257,7 +246,7 @@ export function DirectorySection() {
             <div>
               <div className="mb-3 flex items-baseline justify-between">
                 <label htmlFor="radius" className="label-mono">
-                  Search radius
+                  {t.dir.searchRadius}
                 </label>
                 <span className="font-mono text-sm text-white">{radius} km</span>
               </div>
@@ -272,7 +261,7 @@ export function DirectorySection() {
                 className="w-full accent-white"
               />
               <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
-                {origin ? `From: ${origin.label}` : "Choose a location to apply the radius filter"}
+                {origin ? `${t.dir.fromPrefix} ${origin.label}` : t.dir.radiusHint}
               </p>
             </div>
 
@@ -286,8 +275,8 @@ export function DirectorySection() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name or enrolment number"
-                aria-label="Search advocates by name or enrolment number"
+                placeholder={t.dir.searchPlaceholder}
+                aria-label={t.dir.searchPlaceholder}
                 className="glass w-full py-3 pl-11 pr-10 text-sm text-white outline-none placeholder:text-white/40 focus:border-white/60"
               />
               {query && (
@@ -303,34 +292,33 @@ export function DirectorySection() {
             </div>
           </div>
 
-          {/* Filter pills */}
           <div className="grid gap-6 border-t border-hairline pt-6 lg:col-span-2 lg:grid-cols-3">
             <div>
-              <p className="label-mono mb-3">Court level</p>
+              <p className="label-mono mb-3">{t.dir.courtLevel}</p>
               <div className="flex flex-wrap gap-2">
                 {COURT_FILTERS.map((c) => (
                   <Pill key={c} active={court === c} onClick={() => setCourt(c)}>
-                    {c}
+                    {t.courts[c]}
                   </Pill>
                 ))}
               </div>
             </div>
             <div>
-              <p className="label-mono mb-3">Minimum practice</p>
+              <p className="label-mono mb-3">{t.dir.minPractice}</p>
               <div className="flex flex-wrap gap-2">
-                {EXPERIENCE.map((x) => (
-                  <Pill key={x.label} active={minYears === x.value} onClick={() => setMinYears(x.value)}>
-                    {x.label}
+                {EXPERIENCE_VALUES.map((val) => (
+                  <Pill key={val} active={minYears === val} onClick={() => setMinYears(val)}>
+                    {val === 0 ? t.dir.all : `${val}${t.dir.yrsSuffix}`}
                   </Pill>
                 ))}
               </div>
             </div>
             <div>
-              <p className="label-mono mb-3">District / bench</p>
+              <p className="label-mono mb-3">{t.dir.districtBench}</p>
               <div className="flex flex-wrap gap-2">
                 {["All", ...districts].map((d) => (
                   <Pill key={d} active={district === d} onClick={() => setDistrict(d)}>
-                    {d === state ? "District soon" : d}
+                    {d === "All" ? t.dir.all : d === state ? t.dir.districtSoon : d}
                   </Pill>
                 ))}
               </div>
@@ -338,16 +326,15 @@ export function DirectorySection() {
           </div>
         </div>
 
-        {/* Result bar */}
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ash">
-            {results.length} advocate{results.length === 1 ? "" : "s"} found
-            {origin ? ` within ${radius} km` : ""}
+            {results.length} {results.length === 1 ? t.dir.foundOne : t.dir.foundMany}
+            {origin ? ` • ${radius} km ${t.dir.withinKm}` : ""}
           </p>
           <div className="flex items-center gap-2">
-            <span className="label-mono">Sort</span>
+            <span className="label-mono">{t.dir.sort}</span>
             <Pill active={sort === "experience"} onClick={() => setSort("experience")}>
-              Experience
+              {t.dir.experience}
             </Pill>
             <button
               type="button"
@@ -360,32 +347,29 @@ export function DirectorySection() {
                   : "border-white/25 text-white/70 hover:border-white hover:text-white"
               }`}
             >
-              Distance
+              {t.dir.distance}
             </button>
           </div>
         </div>
 
         {state === "Maharashtra" && (
           <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            Bombay High Court public rolls redact enrolment years (MAH/XXXX/XXXX), and Senior
-            Advocate / Bar Council notifications do not publish enrolment numbers.
+            {t.dir.mhNote}
           </p>
         )}
 
         {state === "West Bengal" && (
           <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            Includes Calcutta High Court Senior Advocates (Nov 2024), CHC panel members, and
-            Supreme Court practitioners. Enrolment numbers are shown where publicly listed.
+            {t.dir.wbNote}
           </p>
         )}
 
         {origin && unplaced > 0 && (
           <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            {unplaced} advocate{unplaced === 1 ? "" : "s"} not shown: exact location available soon.
+            {unplaced} {unplaced === 1 ? t.dir.unplacedOne : t.dir.unplacedMany}
           </p>
         )}
 
-        {/* Results */}
         {results.length > 0 ? (
           <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {results.slice(0, shown).map((l) => (
@@ -394,16 +378,14 @@ export function DirectorySection() {
           </div>
         ) : (
           <div className="glass mt-6 rounded-2xl p-10 text-center">
-            <p className="display text-2xl">No advocates match these filters yet</p>
-            <p className="mt-3 text-sm text-ash">
-              More advocates are available soon. Try a wider radius or clear the filters.
-            </p>
+            <p className="display text-2xl">{t.dir.noMatchTitle}</p>
+            <p className="mt-3 text-sm text-ash">{t.dir.noMatchBody}</p>
             <button
               type="button"
               onClick={clearAll}
               className="mt-6 border border-white/60 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:bg-white hover:text-black"
             >
-              Clear filters
+              {t.dir.clearFilters}
             </button>
           </div>
         )}
@@ -415,14 +397,16 @@ export function DirectorySection() {
               onClick={() => setShown((s) => s + PAGE_SIZE)}
               className="border border-white/60 px-6 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-white transition-colors hover:bg-white hover:text-black"
             >
-              Show more ({results.length - shown} remaining)
+              {t.dir.showMore} ({results.length - shown} {t.dir.remaining})
             </button>
           </div>
         )}
 
         {(court === "District Court" || court === "Supreme Court") && (
           <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-            More {court} advocates: available soon.
+            {t.dir.moreCourtSoonPrefix}
+            {t.courts[court]}
+            {t.dir.moreCourtSoonSuffix}
           </p>
         )}
       </div>

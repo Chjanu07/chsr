@@ -4,6 +4,7 @@ import { MapPin } from "lucide-react";
 import { DISTRICT_LABEL, DISTRICT_NAMES, KEY_HUBS } from "@/data/up-districts";
 import { MH_CITY_NAMES, MH_KEY_HUBS } from "@/data/mh-cities";
 import { WB_CITY_NAMES, WB_KEY_HUBS } from "@/data/wb-cities";
+import { useLanguage } from "@/components/LanguageProvider";
 import type { StateName } from "@/types/lawyer";
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function RegionSelector({ state, selected, onSelect }: Props) {
+  const { t } = useLanguage();
   const isUP = state === "Uttar Pradesh";
   const isMH = state === "Maharashtra";
   const hubs: readonly string[] = isUP ? KEY_HUBS : isMH ? MH_KEY_HUBS : WB_KEY_HUBS;
@@ -22,7 +24,8 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
   return (
     <div>
       <p className="label-mono mb-3 flex items-center gap-2">
-        <MapPin size={12} strokeWidth={1.5} /> Or choose your {isUP ? "district" : "city"}
+        <MapPin size={12} strokeWidth={1.5} />{" "}
+        {isUP ? t.region.chooseDistrict : t.region.chooseCity}
       </p>
       <div className="mb-3 flex flex-wrap gap-2">
         {hubs.map((d) => {
@@ -57,11 +60,7 @@ export function RegionSelector({ state, selected, onSelect }: Props) {
         className="glass w-full px-4 py-3 font-mono text-xs uppercase tracking-[0.12em] text-white outline-none focus:border-white/60"
       >
         <option value="" className="bg-black">
-          {isUP
-            ? "All 75 districts of Uttar Pradesh…"
-            : isMH
-              ? "More Maharashtra cities…"
-              : "More West Bengal cities…"}
+          {isUP ? t.region.allUP : isMH ? t.region.moreMH : t.region.moreWB}
         </option>
         {all.map((d) => (
           <option key={d} value={d} className="bg-black">

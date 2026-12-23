@@ -4,27 +4,30 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
-
-const LINKS = [
-  { label: "RADAR", href: "#radar" },
-  { label: "COURTS", href: "#courts" },
-  { label: "DIRECTORY", href: "#directory" },
-  { label: "PRACTICE TIERS", href: "#tiers" },
-  { label: "CONTACT", href: "#contact" },
-];
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const { t } = useLanguage();
+
+  const links = [
+    { label: t.nav.radar, href: "#radar" },
+    { label: t.nav.courts, href: "#courts" },
+    { label: t.nav.directory, href: "#directory" },
+    { label: t.nav.tiers, href: "#tiers" },
+    { label: t.nav.contact, href: "#contact" },
+  ];
 
   return (
     <nav className="glass sticky top-0 z-50 border-x-0 border-t-0">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 py-4">
         <a href="#top" aria-label="CH&SR home">
           <Logo />
         </a>
 
-        <ul className="hidden items-center gap-9 lg:flex">
-          {LINKS.map((l) => (
+        <ul className="hidden items-center gap-8 lg:flex">
+          {links.map((l) => (
             <li key={l.href}>
               <a
                 href={l.href}
@@ -36,13 +39,14 @@ export function Navbar() {
           ))}
         </ul>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <a
             href="#contact"
-            className="label-mono hidden border border-white/60 px-5 py-3 text-white transition-all duration-300 hover:bg-white hover:text-black sm:inline-block"
+            className="label-mono hidden border border-white/60 px-4 py-2.5 text-white transition-all duration-300 hover:bg-white hover:text-black xl:inline-block"
           >
-            BOOK CONSULTATION →
+            {t.nav.bookCta}
           </a>
+          <LanguageSwitcher />
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -65,7 +69,7 @@ export function Navbar() {
             className="overflow-hidden border-t border-hairline lg:hidden"
           >
             <ul className="flex flex-col px-6 py-4">
-              {LINKS.map((l) => (
+              {links.map((l) => (
                 <li key={l.href} className="border-b border-hairline last:border-0">
                   <a
                     href={l.href}
@@ -82,7 +86,7 @@ export function Navbar() {
                   onClick={() => setOpen(false)}
                   className="label-mono block border border-white/60 py-3 text-center text-white"
                 >
-                  BOOK CONSULTATION →
+                  {t.nav.bookCta}
                 </a>
               </li>
             </ul>

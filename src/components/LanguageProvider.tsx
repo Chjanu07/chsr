@@ -1,0 +1,298 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { Globe, LocateFixed, X } from "lucide-react";
+import {
+  DICTIONARY,
+  LANG_LIST,
+  REGIONAL_PROMPTS,
+  STATE_TO_LANG,
+  type Dict,
+  type Lang,
+} from "@/lib/i18n";
+import { stateOf } from "@/lib/geo";
+import type { StateName } from "@/types/lawyer";
+
+const STORAGE_KEY = "chsr_lang";
+
+interface LanguageContextValue {
+  lang: Lang;
+  t: Dict;
+  setLang: (next: Lang) => void;
+  openLocationPrompt: () => void;
+}
+
+const LanguageContext = createContext<LanguageContextValue | null>(null);
+
+export function useLanguage(): LanguageContextValue {
+  const ctx = useContext(LanguageContext);
+  if (!ctx) {
+    return {
+      lang: "en",
+      t: DICTIONARY.en,
+      setLang: () => {},
+      openLocationPrompt: () => {},
+    };
+  }
+  return ctx;
+}
+
+type PromptStep = "closed" | "ask-gps" | "confirm-regional" | "fallback";
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("en");
+  const [step, setStep] = useState<PromptStep>("closed");
+  const [detecting, setDetecting] = useState(false);
+  const [detectedState, setDetectedState] = useState<StateName | null>(null);
+  const [fallbackNote, setFallbackNote] = useState("");
+
+  const applyLang = useCallback((next: Lang, persist = true) => {
+    setLangState(next);
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = next;
+    }
+    if (persist && typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next);
+      } catch {}
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY) as Lang | null;
+      if (saved && saved in DICTIONARY) {
+        applyLang(saved, false);
+        return;
+      }
+    } catch {}
+    const timer = window.setTimeout(() => setStep("ask-gps"), 900);
+    return () => window.clearTimeout(timer);
+  }, [applyLang]);
+
+  const openLocationPrompt = useCallback(() => {
+    setDetectedState(null);
+    setFallbackNote("");
+    setDetecting(false);
+    setStep("ask-gps");
+  }, []);
+
+  const dismissToEnglish = useCallback(() => {
+    applyLang("en", true);
+    setStep("closed");
+  }, [applyLang]);
+
+  const pickDirectLang = useCallback(
+    (next: Lang) => {
+      applyLang(next, true);
+      if (next === "hi") {
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Uttar Pradesh" }));
+      } else if (next === "mr") {
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Maharashtra" }));
+      } else if (next === "bn") {
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "West Bengal" }));
+      }
+      setStep("closed");
+    },
+    [applyLang],
+  );
+
+  const requestGPS = useCallback(() => {
+    if (!navigator.geolocation) {
+      setFallbackNote("Location is not supported in this browser. Choose your language below.");
+      setStep("fallback");
+      return;
+    }
+    setDetecting(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setDetecting(false);
+        const st = stateOf({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        if (st) {
+          setDetectedState(st);
+          window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: st }));
+          setStep("confirm-regional");
+        } else {
+          setFallbackNote(
+            "You appear to be outside UP, Maharashtra & West Bengal. Keep English or pick a language below.",
+          );
+          setStep("fallback");
+        }
+      },
+      (err) => {
+        setDetecting(false);
+        setFallbackNote(
+          err.code === 1
+            ? "Location permission was denied. You can pick your language manually below."
+            : "Could not read your GPS location. Pick your language manually below.",
+        );
+        setStep("fallback");
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    );
+  }, []);
+
+  const regional = detectedState ? REGIONAL_PROMPTS[detectedState] : null;
+
+  return (
+    <LanguageContext.Provider
+      value={{ lang, t: DICTIONARY[lang], setLang: (n) => applyLang(n, true), openLocationPrompt }}
+    >
+      {children}
+
+      {step !== "closed" && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Language selection"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm"
+        >
+          <div className="glass relative w-full max-w-lg rounded-2xl border border-white/25 bg-black/95 p-6 shadow-2xl sm:p-8">
+            <button
+              type="button"
+              onClick={dismissToEnglish}
+              aria-label="Close and keep English"
+              className="absolute right-4 top-4 p-1.5 text-white/50 transition-colors hover:text-white"
+            >
+              <X size={16} strokeWidth={1.5} />
+            </button>
+
+            {step === "ask-gps" && (
+              <div>
+                <p className="label-mono flex items-center gap-2 text-white/70">
+                  <Globe size={13} strokeWidth={1.5} />
+                  LANGUAGE • भाषा • ভাষা
+                </p>
+                <h2 className="display mt-4 text-2xl leading-snug text-white sm:text-3xl">
+                  Share your location to set your language
+                </h2>
+                <div className="mt-3 space-y-1 text-sm text-ash">
+                  <p lang="hi">अपनी क्षेत्रीय भाषा के लिए लोकेशन की अनुमति दें</p>
+                  <p lang="mr">तुमच्या प्रादेशिक भाषेसाठी लोकेशनची परवानगी द्या</p>
+                  <p lang="bn">আপনার আঞ্চলিক ভাষার জন্য লোকেশনের অনুমতি দিন</p>
+                </div>
+
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                  <button
+                    type="button"
+                    disabled={detecting}
+                    onClick={requestGPS}
+                    className="inline-flex flex-1 items-center justify-center gap-2 bg-white px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-black transition-opacity hover:opacity-85 disabled:opacity-60"
+                  >
+                    <LocateFixed size={14} strokeWidth={1.5} />
+                    {detecting ? "Detecting GPS…" : "Allow GPS location"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={dismissToEnglish}
+                    className="border border-white/35 px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:border-white"
+                  >
+                    Keep English
+                  </button>
+                </div>
+
+                <div className="mt-6 border-t border-hairline pt-4">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/45">
+                    Or choose directly / सीधे भाषा चुनें
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {LANG_LIST.map((item) => (
+                      <button
+                        key={item.code}
+                        type="button"
+                        lang={item.code}
+                        onClick={() => pickDirectLang(item.code)}
+                        className="border border-white/25 px-3 py-1.5 text-xs text-white/80 transition-colors hover:border-white hover:bg-white hover:text-black"
+                      >
+                        {item.native}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {step === "confirm-regional" && regional && detectedState && (
+              <div>
+                <p className="label-mono text-white/70">
+                  LOCATION DETECTED • {regional.stateLabel}
+                </p>
+                <h2
+                  lang={regional.lang}
+                  className="display mt-4 text-2xl leading-snug text-white sm:text-3xl"
+                >
+                  {regional.question}
+                </h2>
+                <p className="mt-3 text-sm text-ash">{regional.subEn}</p>
+
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                  <button
+                    type="button"
+                    lang={regional.lang}
+                    onClick={() => {
+                      applyLang(STATE_TO_LANG[detectedState], true);
+                      setStep("closed");
+                    }}
+                    className="flex-1 bg-white px-5 py-3.5 text-sm font-medium text-black transition-opacity hover:opacity-85"
+                  >
+                    {regional.switchBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={dismissToEnglish}
+                    className="border border-white/40 px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:border-white"
+                  >
+                    {regional.keepEnBtn}
+                  </button>
+                </div>
+
+                <p lang={regional.lang} className="mt-5 text-xs text-white/55">
+                  {regional.escapeHint}
+                </p>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-white/40">
+                  You can always reset back to English from the top-right corner (EN).
+                </p>
+              </div>
+            )}
+
+            {step === "fallback" && (
+              <div>
+                <p className="label-mono text-white/70">LANGUAGE • भाषा • ভাষা</p>
+                <h2 className="display mt-4 text-2xl text-white">Choose your language</h2>
+                <p className="mt-2 text-sm text-ash">{fallbackNote}</p>
+
+                <div className="mt-6 grid grid-cols-2 gap-3">
+                  {LANG_LIST.map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      lang={item.code}
+                      onClick={() => pickDirectLang(item.code)}
+                      className={`border px-4 py-3 text-left transition-colors ${
+                        item.code === "en"
+                          ? "border-white bg-white text-black"
+                          : "border-white/30 text-white hover:border-white hover:bg-white hover:text-black"
+                      }`}
+                    >
+                      <span className="block text-sm font-medium">{item.native}</span>
+                      <span className="block font-mono text-[10px] uppercase opacity-70">
+                        {item.english}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </LanguageContext.Provider>
+  );
+}
