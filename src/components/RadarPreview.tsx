@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LocateFixed } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, LocateFixed } from "lucide-react";
 import { ADVOCATES } from "@/data/advocates";
 import { SITE } from "@/lib/config";
 import { bearingDeg, haversineKm } from "@/lib/geo";
@@ -488,6 +489,16 @@ export function RadarPreview() {
           </div>
         )}
       </div>
+
+      {origin && totalFound > 0 && (
+        <Link
+          href="/lawyers"
+          className="inline-flex items-center gap-2 bg-white px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-black transition-opacity hover:opacity-85"
+        >
+          View {totalFound} nearby lawyer{totalFound === 1 ? "" : "s"}
+          <ArrowRight size={12} strokeWidth={1.75} />
+        </Link>
+      )}
 
       <div className="grid w-full grid-cols-4 gap-2">
         {bandMeta.map((b) => (

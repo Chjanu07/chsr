@@ -248,7 +248,7 @@ export const DICTIONARY: Record<Lang, Dict> = {
     nav: {
       radar: "RADAR",
       courts: "COURTS",
-      directory: "DIRECTORY",
+      directory: "LAWYERS",
       tiers: "PRACTICE TIERS",
       contact: "CONTACT",
       bookCta: "BOOK CONSULTATION →",

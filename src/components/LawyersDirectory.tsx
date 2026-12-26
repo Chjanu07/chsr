@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -8,15 +8,17 @@ import {
   Landmark,
   Layers,
   LocateFixed,
+  Lock,
   MapPin,
   Scale,
   Search,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { ADVOCATES } from "@/data/advocates";
 import { STATE_CONFIGS, STATE_MAP, STATE_NAMES } from "@/data/states";
 import { SITE } from "@/lib/config";
-import { practiceYears, tiersOf, withDistance } from "@/lib/geo";
+import { practiceYears, stateOf, tiersOf, withDistance } from "@/lib/geo";
 import type {
   Coordinates,
   CourtFilter,
@@ -77,31 +79,106 @@ function Pill({
   );
 }
 
-export function CourtsExplorer() {
+export function LawyersDirectory() {
   const { t } = useLanguage();
+  const [unlocked, setUnlocked] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [permissionFailed, setPermissionFailed] = useState(false);
+  const [gateError, setGateError] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [manualState, setManualState] = useState<StateName>(STATE_NAMES[0]);
+
   const [court, setCourt] = useState<CourtFilter>("All");
   const [state, setState] = useState<StateName | "All">("All");
+  const [urlPinnedState, setUrlPinnedState] = useState(false);
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [gpsState, setGpsState] = useState<StateName | null>(null);
   const [geoMsg, setGeoMsg] = useState("");
-  const [locating, setLocating] = useState(false);
   const [radius, setRadius] = useState<number>(SITE.defaultRadiusKm);
   const [minYears, setMinYears] = useState(0);
   const [district, setDistrict] = useState("All");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"distance" | "experience">("experience");
+  const [sort, setSort] = useState<"distance" | "experience">("distance");
   const [shown, setShown] = useState(PAGE_SIZE);
 
-  // Hydrate initial filters from URL query (?state=...&court=...) and saved GPS session
+  const applyGpsCoords = useCallback(
+    (coords: Coordinates, preserveStateSelection: boolean) => {
+      const st = stateOf(coords);
+      const payload = { coords, label: "Your live location", source: "gps" as const, state: st };
+      try {
+        window.sessionStorage.setItem("chsr_origin", JSON.stringify(payload));
+      } catch {}
+      window.dispatchEvent(new CustomEvent("chsr:origin", { detail: payload }));
+      if (st) {
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: st }));
+      }
+
+      setOrigin({ key: "live", label: t.dir.geoActive, coords });
+      setSort("distance");
+      setGpsState(st);
+      setUnlocked(true);
+      setLocating(false);
+      setPermissionFailed(false);
+      setGateError("");
+
+      if (st && STATE_MAP[st]) {
+        if (!preserveStateSelection) setState(st);
+        setGeoMsg(`${t.dir.geoActive} • ${t.states[st] ?? st}`);
+      } else {
+        if (!preserveStateSelection) setState("All");
+        setGeoMsg(t.dir.geoOutside);
+      }
+    },
+    [t],
+  );
+
+  const requestLocationAccess = useCallback(
+    (preserveStateSelection = urlPinnedState) => {
+      if (typeof navigator === "undefined" || !navigator.geolocation) {
+        setGateError(t.dir.geoUnsupported);
+        setPermissionFailed(true);
+        setLocating(false);
+        return;
+      }
+
+      setLocating(true);
+      setGateError("");
+      setGeoMsg(t.dir.geoLocating);
+      window.dispatchEvent(new Event("chsr:locating"));
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          applyGpsCoords(
+            { lat: pos.coords.latitude, lng: pos.coords.longitude },
+            preserveStateSelection,
+          );
+        },
+        (err) => {
+          const msg = err.code === 1 ? t.dir.geoDenied : t.dir.geoFailed;
+          setLocating(false);
+          setPermissionFailed(true);
+          setGateError(msg);
+          setGeoMsg(msg);
+          window.dispatchEvent(new CustomEvent("chsr:locate-error", { detail: msg }));
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+      );
+    },
+    [applyGpsCoords, t, urlPinnedState],
+  );
+
+  // Read URL params (?state=...&court=...) and unlock only if GPS was already granted
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const qState = params.get("state");
     const qCourt = params.get("court");
-    let stateFromUrl = false;
+    let hasUrlState = false;
 
     if (qState && STATE_MAP[qState]) {
       setState(qState);
-      stateFromUrl = true;
+      setManualState(qState);
+      setUrlPinnedState(true);
+      hasUrlState = true;
     }
     if (
       qCourt === "All" ||
@@ -112,33 +189,45 @@ export function CourtsExplorer() {
       setCourt(qCourt);
     }
 
+    let restored = false;
     try {
       const saved = window.sessionStorage.getItem("chsr_origin");
       if (saved) {
         const parsed = JSON.parse(saved) as {
-          coords: Coordinates;
-          label: string;
-          source: "gps" | "place";
-          state: StateName | null;
+          coords?: Coordinates;
+          label?: string;
+          source?: string;
+          state?: StateName | null;
         };
-        if (parsed?.coords) {
-          setOrigin({ key: "live", label: parsed.label, coords: parsed.coords });
+        if (parsed?.source === "gps" && parsed.coords) {
+          restored = true;
+          setOrigin({ key: "live", label: parsed.label || "Your live location", coords: parsed.coords });
           setSort("distance");
           if (parsed.state && STATE_MAP[parsed.state]) {
             setGpsState(parsed.state);
-            if (!stateFromUrl) setState(parsed.state);
+            if (!hasUrlState) setState(parsed.state);
           }
+          setUnlocked(true);
         }
       }
     } catch {}
-  }, []);
 
-  // Listen to global GPS events from LanguageProvider
+    setCheckingSession(false);
+
+    if (!restored && typeof navigator !== "undefined" && navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: "geolocation" as PermissionName })
+        .then((status) => {
+          if (status.state === "granted") {
+            requestLocationAccess(hasUrlState);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [requestLocationAccess]);
+
+  // Listen to GPS grants triggered via LanguageProvider modal
   useEffect(() => {
-    const onLocating = () => {
-      setLocating(true);
-      setGeoMsg(t.dir.geoLocating);
-    };
     const onOrigin = (e: Event) => {
       const detail = (
         e as CustomEvent<{
@@ -148,34 +237,22 @@ export function CourtsExplorer() {
           state: StateName | null;
         } | null>
       ).detail;
-      setLocating(false);
-      if (!detail) return;
-      setOrigin({ key: detail.source === "gps" ? "live" : detail.label, label: detail.label, coords: detail.coords });
+      if (!detail || detail.source !== "gps") return;
+      setOrigin({ key: "live", label: detail.label, coords: detail.coords });
       setSort("distance");
+      setUnlocked(true);
+      setLocating(false);
+      setPermissionFailed(false);
+      setGateError("");
       if (detail.state && STATE_MAP[detail.state]) {
         setGpsState(detail.state);
-        setState(detail.state);
-        setDistrict("All");
+        if (!urlPinnedState) setState(detail.state);
         setGeoMsg(`${t.dir.geoActive} • ${t.states[detail.state] ?? detail.state}`);
-      } else {
-        setGeoMsg(t.dir.geoOutside);
       }
     };
-    const onError = (e: Event) => {
-      const msg = (e as CustomEvent<string>).detail;
-      setLocating(false);
-      setGeoMsg(msg || t.dir.geoFailed);
-    };
-
-    window.addEventListener("chsr:locating", onLocating);
     window.addEventListener("chsr:origin", onOrigin);
-    window.addEventListener("chsr:locate-error", onError);
-    return () => {
-      window.removeEventListener("chsr:locating", onLocating);
-      window.removeEventListener("chsr:origin", onOrigin);
-      window.removeEventListener("chsr:locate-error", onError);
-    };
-  }, [t]);
+    return () => window.removeEventListener("chsr:origin", onOrigin);
+  }, [t, urlPinnedState]);
 
   const switchState = (next: StateName | "All") => {
     if (next === state) return;
@@ -186,10 +263,6 @@ export function CourtsExplorer() {
       setSort("experience");
     }
     setGeoMsg("");
-  };
-
-  const triggerGPS = () => {
-    window.dispatchEvent(new Event("chsr:locate"));
   };
 
   const pickPlace = (name: string) => {
@@ -203,7 +276,19 @@ export function CourtsExplorer() {
     setGeoMsg("");
   };
 
-  const clearOrigin = () => {
+  const unlockWithManualCity = (cityName: string) => {
+    const cfg = STATE_MAP[manualState];
+    const coords = cfg?.cities[cityName];
+    if (!coords) return;
+    const label = cfg.cityLabels?.[cityName] ?? cityName;
+    setState(manualState);
+    setOrigin({ key: cityName, label, coords });
+    setSort("distance");
+    setUnlocked(true);
+    setGeoMsg(`Location set to ${label}`);
+  };
+
+  const clearDistanceFilter = () => {
     setOrigin(null);
     setSort("experience");
     setGeoMsg("");
@@ -254,6 +339,8 @@ export function CourtsExplorer() {
   }, [state, court]);
 
   const { results, unplaced } = useMemo(() => {
+    if (!unlocked) return { results: [] as LawyerWithDistance[], unplaced: 0 };
+
     const q = query.trim().toLowerCase();
     const qCompact = q.replace(/\s/g, "");
     let skipped = 0;
@@ -278,7 +365,7 @@ export function CourtsExplorer() {
         const distHit = l.locationDistrict.toLowerCase().includes(q);
         if (!nameHit && !enrolHit && !stateHit && !distHit) return false;
       }
-      if (origin) {
+      if (origin && state === (gpsState ?? state)) {
         if (l.distanceKm === null) {
           skipped += 1;
           return false;
@@ -294,7 +381,7 @@ export function CourtsExplorer() {
         : practiceYears(b) - practiceYears(a),
     );
     return { results: list, unplaced: skipped };
-  }, [state, origin, radius, court, minYears, district, query, sort]);
+  }, [unlocked, state, origin, gpsState, radius, court, minYears, district, query, sort]);
 
   useEffect(() => {
     setShown(PAGE_SIZE);
@@ -305,8 +392,120 @@ export function CourtsExplorer() {
     setMinYears(0);
     setDistrict("All");
     setQuery("");
-    clearOrigin();
+    clearDistanceFilter();
   };
+
+  if (checkingSession) {
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-2xl items-center justify-center px-6 py-20">
+        <p className="label-mono text-white/60">CHECKING LOCATION ACCESS…</p>
+      </div>
+    );
+  }
+
+  // Strictly block lawyer listings until location permission is granted
+  if (!unlocked) {
+    return (
+      <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
+        <div className="mb-8 flex items-center justify-between gap-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/70 transition-colors hover:text-white"
+          >
+            <ArrowLeft size={13} strokeWidth={1.5} />
+            Back to Home
+          </Link>
+          <Link
+            href="/courts"
+            className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/60 transition-colors hover:text-white"
+          >
+            View Courts →
+          </Link>
+        </div>
+
+        <div className="glass relative rounded-2xl border border-white/25 p-8 text-center sm:p-12">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white/[0.04]">
+            <LocateFixed
+              size={22}
+              strokeWidth={1.5}
+              className={locating ? "animate-spin text-white" : "text-white"}
+            />
+          </div>
+
+          <p className="label-mono mt-6 inline-flex items-center gap-2 text-white/70">
+            <Lock size={11} strokeWidth={1.5} />
+            LOCATION ACCESS REQUIRED
+          </p>
+
+          <h1 className="display mt-4 text-3xl leading-tight text-white sm:text-5xl">
+            Allow location access to view lawyers near you
+          </h1>
+
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ash sm:text-base">
+            To show verified advocates in your jurisdiction and calculate real distances from your
+            town or city, please allow GPS location access. Your coordinates stay in your browser
+            and are never stored on our servers.
+          </p>
+
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <button
+              type="button"
+              disabled={locating}
+              onClick={() => requestLocationAccess()}
+              className="inline-flex items-center justify-center gap-2.5 bg-white px-7 py-4 font-mono text-[11px] uppercase tracking-[0.16em] text-black transition-opacity hover:opacity-85 disabled:opacity-60"
+            >
+              <LocateFixed size={15} strokeWidth={1.75} />
+              {locating ? "Requesting GPS permission…" : "Allow location access"}
+            </button>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/45">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck size={12} strokeWidth={1.5} />
+              Private • On-device distance only
+            </span>
+            <span>{ADVOCATES.length} advocates across {STATE_CONFIGS.length} states</span>
+          </div>
+
+          {gateError && (
+            <div className="mt-8 border-t border-hairline pt-6 text-left">
+              <p
+                role="status"
+                className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/80"
+              >
+                {gateError}
+              </p>
+              <p className="mt-2 text-xs text-ash">
+                Enable location permission in your browser&apos;s address bar and tap &ldquo;Allow
+                location access&rdquo; again — or select your state and city below to continue.
+              </p>
+
+              {permissionFailed && (
+                <div className="mt-5 space-y-4">
+                  <div className="flex flex-wrap gap-2">
+                    {STATE_NAMES.map((s) => (
+                      <Pill
+                        key={s}
+                        active={manualState === s}
+                        onClick={() => setManualState(s)}
+                      >
+                        {t.states[s] ?? s}
+                      </Pill>
+                    ))}
+                  </div>
+                  <RegionSelector
+                    state={manualState}
+                    selected={null}
+                    onSelect={unlockWithManualCity}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const activeStateCfg = state === "All" ? null : STATE_MAP[state];
   const stateNote =
@@ -317,25 +516,32 @@ export function CourtsExplorer() {
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 sm:py-16">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/70 transition-colors hover:text-white"
-        >
-          <ArrowLeft size={13} strokeWidth={1.5} />
-          Back to Radar Home
-        </Link>
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/50">
-          {ADVOCATES.length} TOTAL ADVOCATES • {STATE_CONFIGS.length} STATES
+        <div className="flex items-center gap-6">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/70 transition-colors hover:text-white"
+          >
+            <ArrowLeft size={13} strokeWidth={1.5} />
+            Home
+          </Link>
+          <Link
+            href="/courts"
+            className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/60 transition-colors hover:text-white"
+          >
+            Courts Overview
+          </Link>
+        </div>
+        <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white/70">
+          <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_#fff]" />
+          {origin ? `LOCATION ACTIVE • ${origin.label}` : "DIRECTORY UNLOCKED"}
         </span>
       </div>
 
       <ScrollReveal distance={18}>
-        <p className="label-mono mb-3">{t.nav.courts} • {t.dir.kicker}</p>
+        <p className="label-mono mb-3">{t.dir.kicker}</p>
       </ScrollReveal>
       <ScrollReveal distance={28}>
-        <h1 className="display text-4xl leading-tight sm:text-6xl">
-          Courts &amp; Advocate Directory
-        </h1>
+        <h1 className="display text-4xl leading-tight sm:text-6xl">{t.dir.heading}</h1>
       </ScrollReveal>
       <ScrollReveal distance={20}>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ash">
@@ -345,7 +551,7 @@ export function CourtsExplorer() {
         </p>
       </ScrollReveal>
 
-      {/* Step 1: Court Type Selector */}
+      {/* Court Type Selector */}
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {COURT_CARDS.map((card, idx) => {
           const Icon = card.icon;
@@ -389,11 +595,10 @@ export function CourtsExplorer() {
         })}
       </div>
 
-      {/* Step 2 & 3: State Switcher, State Courts Strip & Full Filter Console */}
+      {/* Filter Console */}
       <section id="directory" className="scroll-mt-24">
         <ScrollReveal variant="panel" distance={22} className="mt-8">
           <div className="glass grid gap-8 rounded-2xl p-6 lg:grid-cols-2">
-            {/* State Switcher */}
             <div className="lg:col-span-2">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <span className="label-mono flex items-center gap-2">
@@ -405,20 +610,20 @@ export function CourtsExplorer() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={triggerGPS}
+                    onClick={() => requestLocationAccess(false)}
                     disabled={locating}
                     className="inline-flex items-center gap-2 bg-white px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-black transition-opacity hover:opacity-85 disabled:opacity-60"
                   >
                     <LocateFixed size={12} strokeWidth={1.5} />
-                    {locating ? t.dir.geoLocating : t.dir.enableRadar}
+                    {locating ? t.dir.geoLocating : "Refresh GPS"}
                   </button>
                   {origin && (
                     <button
                       type="button"
-                      onClick={clearOrigin}
+                      onClick={clearDistanceFilter}
                       className="border border-white/30 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-white/75 transition-colors hover:border-white hover:text-white"
                     >
-                      Clear distance filter
+                      Show all distances
                     </button>
                   )}
                 </div>
@@ -453,7 +658,6 @@ export function CourtsExplorer() {
                 </p>
               )}
 
-              {/* Active State Courts Overview Strip */}
               {activeStateCfg && (
                 <div className="mt-5 grid gap-4 rounded-xl border border-white/15 bg-white/[0.03] p-4 sm:grid-cols-2">
                   <div>
@@ -482,7 +686,6 @@ export function CourtsExplorer() {
               )}
             </div>
 
-            {/* Region / City Selector or Multi-State Hint */}
             <div>
               {state !== "All" ? (
                 <RegionSelector
@@ -494,24 +697,23 @@ export function CourtsExplorer() {
                 <div className="flex h-full flex-col justify-center rounded-xl border border-hairline p-4">
                   <p className="label-mono text-white/70">ALL-INDIA VIEW ACTIVE</p>
                   <p className="mt-2 text-sm text-ash">
-                    Pick any state above to choose a specific district or city hub, or enable live
-                    GPS to rank every listed advocate by distance from you.
+                    Showing advocates across all {STATE_CONFIGS.length} states. Pick a state above
+                    to filter by a specific district or city hub.
                   </p>
                 </div>
               )}
             </div>
 
-            {/* Radius & Search */}
             <div className="space-y-6">
               <div>
                 <div className="mb-3 flex items-baseline justify-between">
-                  <label htmlFor="courts-radius" className="label-mono">
+                  <label htmlFor="lawyers-radius" className="label-mono">
                     {t.dir.searchRadius}
                   </label>
                   <span className="font-mono text-sm text-white">{radius} km</span>
                 </div>
                 <input
-                  id="courts-radius"
+                  id="lawyers-radius"
                   type="range"
                   min={SITE.minRadiusKm}
                   max={SITE.maxRadiusKm}
@@ -556,7 +758,6 @@ export function CourtsExplorer() {
               </div>
             </div>
 
-            {/* Experience & District / Bench Filters */}
             <div className="grid gap-6 border-t border-hairline pt-6 lg:col-span-2 lg:grid-cols-2">
               <div>
                 <p className="label-mono mb-3">{t.dir.minPractice}</p>
@@ -585,13 +786,14 @@ export function CourtsExplorer() {
           </div>
         </ScrollReveal>
 
-        {/* Result Bar */}
         <ScrollReveal variant="panel" distance={16} className="mt-10">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ash">
               {results.length} {results.length === 1 ? t.dir.foundOne : t.dir.foundMany} •{" "}
               {t.courts[court]} • {activeRegionLabel}
-              {origin ? ` • ${radius} km ${t.dir.withinKm}` : ""}
+              {origin && state === (gpsState ?? state)
+                ? ` • ${radius} km ${t.dir.withinKm}`
+                : ""}
             </p>
             <div className="flex items-center gap-2">
               <span className="label-mono">{t.dir.sort}</span>
@@ -631,7 +833,6 @@ export function CourtsExplorer() {
           </ScrollReveal>
         )}
 
-        {/* Advocate Cards Grid */}
         {results.length > 0 ? (
           <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {results.slice(0, shown).map((l, idx) => (

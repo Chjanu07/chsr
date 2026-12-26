@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { TopBar } from "@/components/TopBar";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { CourtsExplorer } from "@/components/CourtsExplorer";
+import { CourtsOverview } from "@/components/CourtsOverview";
 
 export const metadata: Metadata = {
-  title: "Courts & Advocate Directory — CH & SR LLP",
+  title: "Courts Across India — CH & SR LLP",
   description:
-    "Browse District Court, High Court, and Supreme Court advocates across India by state, bench, experience, and live GPS distance.",
+    "Explore Supreme Court, State High Courts, Benches, and District Courts across covered Indian states.",
 };
 
 export default function CourtsPage() {
@@ -20,7 +20,7 @@ export default function CourtsPage() {
         <div className="grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="vignette pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="relative">
-          <CourtsExplorer />
+          <CourtsOverview />
         </div>
       </main>
 

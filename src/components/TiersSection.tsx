@@ -64,7 +64,7 @@ export function TiersSection({ counts }: { counts: Counts }) {
               delay={idx * 0.05}
             >
               <Link
-                href={`/courts?court=${encodeURIComponent(tier.tier)}`}
+                href={`/lawyers?court=${encodeURIComponent(tier.tier)}`}
                 className="glass-card group flex h-full flex-col rounded-2xl p-8 transition-colors hover:border-white/50"
               >
                 <p className="label-mono">{tier.name}</p>

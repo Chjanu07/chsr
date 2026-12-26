@@ -124,10 +124,10 @@ export function HomeOverview() {
                 </p>
               </div>
               <Link
-                href="/courts"
+                href="/lawyers"
                 className="inline-flex items-center gap-2 bg-white px-5 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-black transition-opacity hover:opacity-85"
               >
-                Open Courts Directory
+                Find Lawyers Nearby
                 <ArrowRight size={13} strokeWidth={1.75} />
               </Link>
             </div>
@@ -174,7 +174,7 @@ export function HomeOverview() {
                 delay={(idx % 4) * 0.04}
               >
                 <Link
-                  href={`/courts?state=${encodeURIComponent(cfg.name)}`}
+                  href={`/lawyers?state=${encodeURIComponent(cfg.name)}`}
                   className="glass-card group flex h-full flex-col rounded-2xl p-6 transition-colors hover:border-white/50"
                 >
                   <div className="flex items-center justify-between gap-2">

@@ -22,7 +22,7 @@ export function HeroCopy() {
             {t.hero.enableRadar}
           </LocateButton>
           <Link
-            href="/courts"
+            href="/lawyers"
             className="border border-white/40 px-6 py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white hover:text-black"
           >
             {t.hero.browseDirectory}
