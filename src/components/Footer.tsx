@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { FPSIndicator } from "@/components/FPSIndicator";
@@ -69,6 +70,20 @@ export function Footer() {
             © {year ?? ""} CH &amp; SR LLP • Listings from public rolls • not endorsements or legal advice
           </p>
           {showHud && <FPSIndicator />}
+        </div>
+      </div>
+    
+      <div className="border-t border-hairline">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/45">
+            CH &amp; SR LLP • LEGAL INFORMATION DIRECTORY
+          </span>
+          <Link
+            href="/terms"
+            className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/75 underline-offset-4 transition-colors hover:text-white hover:underline"
+          >
+            Terms &amp; Conditions →
+          </Link>
         </div>
       </div>
     </footer>
