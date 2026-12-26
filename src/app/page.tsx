@@ -2,6 +2,7 @@ import { TopBar } from "@/components/TopBar";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { RadarPreview } from "@/components/RadarPreview";
+import { CourtsSection } from "@/components/CourtsSection";
 import { DirectorySection } from "@/components/DirectorySection";
 import { TiersSection } from "@/components/TiersSection";
 import { HeroTagline } from "@/components/HeroTagline";
@@ -43,6 +44,7 @@ export default function Home() {
           </div>
         </section>
 
+        <CourtsSection />
         <DirectorySection />
         <TiersSection counts={counts} />
       </main>

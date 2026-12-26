@@ -36,7 +36,7 @@ export function TiersSection({ counts }: { counts: Counts }) {
 
   return (
     <section id="tiers" className="relative scroll-mt-24 border-t border-hairline">
-      <div id="courts" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-20">
+      <div className="mx-auto max-w-7xl px-6 py-20">
         <ScrollReveal distance={18}>
           <p className="label-mono mb-4">{t.tiers.kicker}</p>
         </ScrollReveal>
