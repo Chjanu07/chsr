@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { LocateButton } from "@/components/LocateButton";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -20,12 +21,12 @@ export function HeroCopy() {
           <LocateButton className="bg-white px-6 py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-black transition-opacity hover:opacity-85">
             {t.hero.enableRadar}
           </LocateButton>
-          <a
-            href="#directory"
-            className="border border-white/40 px-6 py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-white transition-colors hover:border-white"
+          <Link
+            href="/courts"
+            className="border border-white/40 px-6 py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white hover:text-black"
           >
             {t.hero.browseDirectory}
-          </a>
+          </Link>
         </div>
       </ScrollReveal>
     </>

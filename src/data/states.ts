@@ -30,6 +30,12 @@ export interface StateConfig {
   tagline: { text: string; lang: string };
   langTaglines?: Record<string, { text: string; lang: string }>;
   dropdownPlaceholder: string;
+  courtsInfo: {
+    highCourtName: string;
+    principalSeat: string;
+    benches: string[];
+    districtCourts: string;
+  };
   note?: string;
 }
 
@@ -63,6 +69,7 @@ export const STATE_CONFIGS: readonly StateConfig[] = [
     langTaglines: {
       bns: { text: "न्याय ही धरम आय", lang: "bns" },
     },
+    courtsInfo: {"highCourtName":"High Court of Judicature at Allahabad","principalSeat":"Prayagraj","benches":["Lucknow Bench"],"districtCourts":"75 District & Sessions Courts across Uttar Pradesh"},
     dropdownPlaceholder: "All 75 districts of Uttar Pradesh…",
   },
   {
@@ -90,6 +97,7 @@ export const STATE_CONFIGS: readonly StateConfig[] = [
       [20.2, 72.7], [21.3, 73.6],
     ],
     tagline: { text: "न्याय हाच धर्म", lang: "mr" },
+    courtsInfo: {"highCourtName":"High Court of Judicature at Bombay","principalSeat":"Mumbai","benches":["Nagpur Bench","Aurangabad Bench"],"districtCourts":"District & Sessions Courts across Mumbai, Pune, Thane, Nashik, Solapur & more"},
     dropdownPlaceholder: "More Maharashtra cities…",
     note: "Bombay High Court public rolls redact enrolment years (MAH/XXXX/XXXX), and Senior Advocate / Bar Council notifications do not publish enrolment numbers.",
   },
@@ -116,6 +124,7 @@ export const STATE_CONFIGS: readonly StateConfig[] = [
       [25.55, 87.9], [26.15, 88.15], [26.65, 88.0],
     ],
     tagline: { text: "ন্যায়ই ধর্ম", lang: "bn" },
+    courtsInfo: {"highCourtName":"High Court at Calcutta","principalSeat":"Kolkata","benches":["Jalpaiguri Circuit Bench"],"districtCourts":"District & Sessions Courts across West Bengal"},
     dropdownPlaceholder: "More West Bengal cities…",
     note: "Includes Calcutta High Court Senior Advocates (Nov 2024), CHC panel members, and Supreme Court practitioners. Enrolment numbers are shown where publicly listed.",
   },
@@ -145,6 +154,7 @@ export const STATE_CONFIGS: readonly StateConfig[] = [
       mag: { text: "न्याय ही धर्म हइ", lang: "mag" },
       ur: { text: "انصاف ہی دھرم ہے", lang: "ur" },
     },
+    courtsInfo: {"highCourtName":"High Court of Judicature at Patna","principalSeat":"Patna","benches":[],"districtCourts":"District & Sessions Courts across 38 districts of Bihar"},
     dropdownPlaceholder: "More Bihar cities…",
     note: "Includes Patna High Court Senior Advocates (Jan 2025 batch & senior roll), Advocate General listings, and BSBC-enrolled advocates. PHC bulk notifications do not publish enrolment numbers.",
   },
@@ -175,6 +185,7 @@ export const STATE_CONFIGS: readonly StateConfig[] = [
     langTaglines: {
       pa: { text: "ਨਿਆਂ ਹੀ ਧਰਮ ਹੈ", lang: "pa" },
     },
+    courtsInfo: {"highCourtName":"High Court of Judicature for Rajasthan","principalSeat":"Jodhpur","benches":["Jaipur Bench"],"districtCourts":"District & Sessions Courts across Rajasthan"},
     dropdownPlaceholder: "More Rajasthan cities…",
     note: "Includes Rajasthan High Court Designated Senior Advocates (Jaipur Bench & Jodhpur Principal Seat) and Rules 2026 applicants with published Bar Council of Rajasthan enrolment numbers (R/XXXX/YYYY).",
   },
@@ -204,6 +215,7 @@ export const STATE_CONFIGS: readonly StateConfig[] = [
     langTaglines: {
       ur: { text: "انصاف ہی دھرم ہے", lang: "ur" },
     },
+    courtsInfo: {"highCourtName":"High Court of Andhra Pradesh","principalSeat":"Amaravati","benches":[],"districtCourts":"District & Sessions Courts across Visakhapatnam, Vijayawada, Guntur, Kurnool, Nellore & more"},
     dropdownPlaceholder: "More Andhra Pradesh cities…",
     note: "Includes High Court of Andhra Pradesh (Amaravati) Designated Senior Advocates, BCAP Elected Members (2026), and COP-verified practising advocates. Full AP/XXXX/YYYY enrolment numbers are shown where published.",
   },
@@ -236,6 +248,7 @@ export const STATE_CONFIGS: readonly StateConfig[] = [
     langTaglines: {
       ur: { text: "انصاف ہی دھرم ہے", lang: "ur" },
     },
+    courtsInfo: {"highCourtName":"High Court of Karnataka","principalSeat":"Bengaluru","benches":["Dharwad Bench","Kalaburagi Bench"],"districtCourts":"District & Sessions Courts across Bengaluru, Mysuru, Mangaluru, Belagavi & more"},
     dropdownPlaceholder: "More Karnataka cities…",
     note: "Includes High Court of Karnataka (Bengaluru, Dharwad & Kalaburagi Benches) Designated Senior Advocates and KSBC Elected Members. Exact KAR/XXXX/YYYY numbers are shown where cited in court orders.",
   },
@@ -271,6 +284,7 @@ export const STATE_CONFIGS: readonly StateConfig[] = [
       hi: { text: "न्याय ही धर्म है", lang: "hi" },
       bns: { text: "न्याय ही धरम आय", lang: "bns" },
     },
+    courtsInfo: {"highCourtName":"High Court of Madhya Pradesh","principalSeat":"Jabalpur","benches":["Indore Bench","Gwalior Bench"],"districtCourts":"District & Sessions Courts across Bhopal, Ujjain, Rewa, Sagar & more"},
     dropdownPlaceholder: "More Madhya Pradesh cities…",
     note: "Includes High Court of Madhya Pradesh (Jabalpur Principal Seat, Indore & Gwalior Benches) Senior Advocates (Feb & Dec 2024 batches), State Bar Council of MP members, and SC Collegium 2026 recommendations. SBCMP/MP enrolment numbers are shown where publicly listed.",
   },

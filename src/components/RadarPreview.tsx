@@ -76,6 +76,13 @@ export function RadarPreview() {
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem("chsr_origin");
+      if (saved) {
+        const parsed = JSON.parse(saved) as RadarOriginDetail;
+        if (parsed?.coords) setOrigin(parsed);
+      }
+    } catch {}
     const onOrigin = (e: Event) => {
       const detail = (e as CustomEvent<RadarOriginDetail | null>).detail;
       setLocating(false);

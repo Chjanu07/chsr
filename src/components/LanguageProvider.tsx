@@ -90,6 +90,42 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [applyLang]);
 
+  useEffect(() => {
+    const onLocate = () => {
+      if (!navigator.geolocation) {
+        window.dispatchEvent(
+          new CustomEvent("chsr:locate-error", { detail: "Location not supported in browser" }),
+        );
+        return;
+      }
+      window.dispatchEvent(new Event("chsr:locating"));
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          const st = stateOf(coords);
+          const originPayload = { coords, label: "Your live location", source: "gps", state: st };
+          try {
+            window.sessionStorage.setItem("chsr_origin", JSON.stringify(originPayload));
+          } catch {}
+          window.dispatchEvent(new CustomEvent("chsr:origin", { detail: originPayload }));
+          if (st) {
+            window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: st }));
+          }
+        },
+        (err) => {
+          window.dispatchEvent(
+            new CustomEvent("chsr:locate-error", {
+              detail: err.code === 1 ? "GPS permission denied" : "Could not read GPS",
+            }),
+          );
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+      );
+    };
+    window.addEventListener("chsr:locate", onLocate);
+    return () => window.removeEventListener("chsr:locate", onLocate);
+  }, []);
+
   const openLocationPrompt = useCallback(() => {
     setDetectedState(null);
     setFallbackNote("");
@@ -127,11 +163,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         setDetecting(false);
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const st = stateOf(coords);
-        window.dispatchEvent(
-          new CustomEvent("chsr:origin", {
-            detail: { coords, label: "Your live location", source: "gps", state: st },
-          }),
-        );
+        const originPayload = { coords, label: "Your live location", source: "gps", state: st };
+        try {
+          window.sessionStorage.setItem("chsr_origin", JSON.stringify(originPayload));
+        } catch {}
+        window.dispatchEvent(new CustomEvent("chsr:origin", { detail: originPayload }));
         if (st && REGIONAL_PROMPTS[st]) {
           setDetectedState(st);
           window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: st }));

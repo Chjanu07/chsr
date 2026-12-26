@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Soon } from "@/components/Soon";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { useLanguage } from "@/components/LanguageProvider";
+import type { CourtTier } from "@/types/lawyer";
 
 interface Counts {
   district: number;
@@ -13,20 +16,29 @@ interface Counts {
 export function TiersSection({ counts }: { counts: Counts }) {
   const { t } = useLanguage();
 
-  const tiers = [
+  const tiers: {
+    tier: CourtTier;
+    name: string;
+    count: number;
+    body: string;
+    soon: boolean;
+  }[] = [
     {
+      tier: "District Court",
       name: t.courts["District Court"],
       count: counts.district,
       body: t.tiers.districtBody,
       soon: true,
     },
     {
+      tier: "High Court",
       name: t.courts["High Court"],
       count: counts.high,
       body: t.tiers.highBody,
       soon: false,
     },
     {
+      tier: "Supreme Court",
       name: t.courts["Supreme Court"],
       count: counts.supreme,
       body: t.tiers.supremeBody,
@@ -46,12 +58,15 @@ export function TiersSection({ counts }: { counts: Counts }) {
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {tiers.map((tier, idx) => (
             <ScrollReveal
-              key={tier.name}
+              key={tier.tier}
               variant="card"
               distance={24 + idx * 8}
               delay={idx * 0.05}
             >
-              <div className="glass-card flex h-full flex-col rounded-2xl p-8">
+              <Link
+                href={`/courts?court=${encodeURIComponent(tier.tier)}`}
+                className="glass-card group flex h-full flex-col rounded-2xl p-8 transition-colors hover:border-white/50"
+              >
                 <p className="label-mono">{tier.name}</p>
                 <p className="display mt-6 text-6xl">{tier.count}</p>
                 <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ash">
@@ -59,11 +74,19 @@ export function TiersSection({ counts }: { counts: Counts }) {
                 </p>
                 <p className="mt-6 text-sm leading-relaxed text-ash">{tier.body}</p>
                 {tier.soon && (
-                  <p className="mt-auto pt-4 text-sm">
+                  <p className="mt-4 text-sm">
                     {t.tiers.moreAdvocates} <Soon />
                   </p>
                 )}
-              </div>
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-6 font-mono text-[10px] uppercase tracking-[0.16em] text-white/75 transition-colors group-hover:text-white">
+                  Browse {tier.name}
+                  <ArrowRight
+                    size={12}
+                    strokeWidth={1.5}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                </span>
+              </Link>
             </ScrollReveal>
           ))}
         </div>

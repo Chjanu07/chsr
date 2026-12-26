@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
@@ -9,32 +11,35 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   const { t } = useLanguage();
 
   const links = [
-    { label: t.nav.radar, href: "#radar" },
-    { label: t.nav.courts, href: "#courts" },
-    { label: t.nav.directory, href: "#directory" },
-    { label: t.nav.tiers, href: "#tiers" },
-    { label: t.nav.contact, href: "#contact" },
+    { label: t.nav.radar, href: "/#radar", active: pathname === "/" },
+    { label: t.nav.courts, href: "/courts", active: pathname === "/courts" },
+    { label: t.nav.directory, href: "/courts#directory", active: false },
+    { label: t.nav.tiers, href: "/#tiers", active: false },
+    { label: t.nav.contact, href: "#contact", active: false },
   ];
 
   return (
     <nav className="glass sticky top-0 z-50 border-x-0 border-t-0">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 py-4">
-        <a href="#top" aria-label="CH&SR home">
+        <Link href="/" aria-label="CH&SR home">
           <Logo />
-        </a>
+        </Link>
 
         <ul className="hidden items-center gap-8 lg:flex">
           {links.map((l) => (
             <li key={l.href}>
-              <a
+              <Link
                 href={l.href}
-                className="label-mono relative pb-1 text-white/70 transition-colors after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-white after:transition-all after:duration-300 hover:text-white hover:after:w-full"
+                className={`label-mono relative pb-1 transition-colors after:absolute after:bottom-0 after:left-0 after:h-px after:bg-white after:transition-all after:duration-300 hover:text-white hover:after:w-full ${
+                  l.active ? "text-white after:w-full" : "text-white/70 after:w-0"
+                }`}
               >
                 {l.label}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
@@ -71,13 +76,15 @@ export function Navbar() {
             <ul className="flex flex-col px-6 py-4">
               {links.map((l) => (
                 <li key={l.href} className="border-b border-hairline last:border-0">
-                  <a
+                  <Link
                     href={l.href}
                     onClick={() => setOpen(false)}
-                    className="label-mono block py-4 text-white/80"
+                    className={`label-mono block py-4 ${
+                      l.active ? "text-white" : "text-white/80"
+                    }`}
                   >
                     {l.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
               <li className="pt-4">
