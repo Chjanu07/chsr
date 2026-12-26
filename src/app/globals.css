@@ -113,3 +113,5 @@ body {
 [lang="te"] { font-family: var(--font-telugu), var(--font-inter), sans-serif; }
 
 [lang="kn"] { font-family: var(--font-kannada), var(--font-inter), sans-serif; }
+
+[lang="bns"] { font-family: var(--font-deva), var(--font-inter), sans-serif; }

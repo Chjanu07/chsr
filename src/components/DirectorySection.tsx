@@ -3,13 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { LocateFixed, Search, X } from "lucide-react";
 import { ADVOCATES } from "@/data/advocates";
-import { DISTRICT_LABEL, UP_DISTRICTS } from "@/data/up-districts";
-import { MH_CITIES } from "@/data/mh-cities";
-import { WB_CITIES } from "@/data/wb-cities";
-import { BR_CITIES } from "@/data/br-cities";
-import { RJ_CITIES } from "@/data/rj-cities";
-import { AP_CITIES } from "@/data/ap-cities";
-import { KA_CITIES } from "@/data/ka-cities";
+import { STATE_MAP, STATE_NAMES } from "@/data/states";
 import { SITE } from "@/lib/config";
 import { practiceYears, stateOf, tiersOf, withDistance } from "@/lib/geo";
 import type {
@@ -23,24 +17,9 @@ import { RegionSelector } from "@/components/RegionSelector";
 import { useLanguage } from "@/components/LanguageProvider";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
-const STATES: StateName[] = [
-  "Uttar Pradesh",
-  "Maharashtra",
-  "West Bengal",
-  "Bihar",
-  "Rajasthan",
-  "Andhra Pradesh",
-  "Karnataka",
-];
-const COUNTS: Record<StateName, number> = {
-  "Uttar Pradesh": ADVOCATES.filter((l) => l.state === "Uttar Pradesh").length,
-  Maharashtra: ADVOCATES.filter((l) => l.state === "Maharashtra").length,
-  "West Bengal": ADVOCATES.filter((l) => l.state === "West Bengal").length,
-  Bihar: ADVOCATES.filter((l) => l.state === "Bihar").length,
-  Rajasthan: ADVOCATES.filter((l) => l.state === "Rajasthan").length,
-  "Andhra Pradesh": ADVOCATES.filter((l) => l.state === "Andhra Pradesh").length,
-  Karnataka: ADVOCATES.filter((l) => l.state === "Karnataka").length,
-};
+const COUNTS: Record<StateName, number> = Object.fromEntries(
+  STATE_NAMES.map((s) => [s, ADVOCATES.filter((l) => l.state === s).length]),
+);
 const COURT_FILTERS: CourtFilter[] = ["All", "District Court", "High Court", "Supreme Court"];
 const EXPERIENCE_VALUES = [0, 5, 15, 30];
 const PAGE_SIZE = 12;
@@ -78,7 +57,7 @@ function Pill({
 
 export function DirectorySection() {
   const { t } = useLanguage();
-  const [state, setState] = useState<StateName>("Uttar Pradesh");
+  const [state, setState] = useState<StateName>(STATE_NAMES[0]);
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [geoMsg, setGeoMsg] = useState("");
   const [radius, setRadius] = useState<number>(SITE.defaultRadiusKm);
@@ -91,7 +70,7 @@ export function DirectorySection() {
 
   const switchState = useCallback(
     (s: StateName, broadcast = true) => {
-      if (s === state) return;
+      if (s === state || !STATE_MAP[s]) return;
       setState(s);
       setOrigin(null);
       setDistrict("All");
@@ -129,7 +108,7 @@ export function DirectorySection() {
         setDistrict("All");
         setOrigin({ key: "live", label: t.dir.geoActive, coords });
         setSort("distance");
-        setGeoMsg(`${t.dir.geoActive} • ${t.states[st]}`);
+        setGeoMsg(`${t.dir.geoActive} • ${t.states[st] ?? st}`);
       },
       (err) => {
         const msg = err.code === 1 ? t.dir.geoDenied : t.dir.geoFailed;
@@ -148,7 +127,7 @@ export function DirectorySection() {
   useEffect(() => {
     const onState = (e: Event) => {
       const next = (e as CustomEvent<StateName>).detail;
-      if (next && STATES.includes(next)) switchState(next, false);
+      if (next && STATE_MAP[next]) switchState(next, false);
     };
     window.addEventListener("chsr:state", onState);
     return () => window.removeEventListener("chsr:state", onState);
@@ -156,14 +135,21 @@ export function DirectorySection() {
 
   useEffect(() => {
     const onOrigin = (e: Event) => {
-      const detail = (e as CustomEvent<{ coords: Coordinates; label: string; source: "gps" | "place"; state: StateName | null } | null>).detail;
+      const detail = (
+        e as CustomEvent<{
+          coords: Coordinates;
+          label: string;
+          source: "gps" | "place";
+          state: StateName | null;
+        } | null>
+      ).detail;
       if (!detail || detail.source !== "gps") return;
-      if (detail.state && STATES.includes(detail.state)) {
+      if (detail.state && STATE_MAP[detail.state]) {
         setState(detail.state);
         setDistrict("All");
         setOrigin({ key: "live", label: t.dir.geoActive, coords: detail.coords });
         setSort("distance");
-        setGeoMsg(`${t.dir.geoActive} • ${t.states[detail.state]}`);
+        setGeoMsg(`${t.dir.geoActive} • ${t.states[detail.state] ?? detail.state}`);
       }
     };
     window.addEventListener("chsr:origin", onOrigin);
@@ -171,22 +157,10 @@ export function DirectorySection() {
   }, [t]);
 
   const pickPlace = (name: string) => {
-    const coords =
-      state === "Uttar Pradesh"
-        ? UP_DISTRICTS[name]
-        : state === "Maharashtra"
-          ? MH_CITIES[name]
-          : state === "West Bengal"
-            ? WB_CITIES[name]
-            : state === "Bihar"
-              ? BR_CITIES[name]
-              : state === "Rajasthan"
-                ? RJ_CITIES[name]
-                : state === "Andhra Pradesh"
-                  ? AP_CITIES[name]
-                  : KA_CITIES[name];
+    const cfg = STATE_MAP[state];
+    const coords = cfg?.cities[name];
     if (!coords) return;
-    const label = state === "Uttar Pradesh" ? (DISTRICT_LABEL[name] ?? name) : name;
+    const label = cfg.cityLabels?.[name] ?? name;
     setOrigin({ key: name, label, coords });
     setSort("distance");
     setGeoMsg("");
@@ -255,6 +229,8 @@ export function DirectorySection() {
     setQuery("");
   };
 
+  const stateNote = t.dir.stateNotes[state] ?? STATE_MAP[state]?.note;
+
   return (
     <section id="directory" className="relative scroll-mt-24 border-t border-hairline">
       <div className="mx-auto max-w-7xl px-6 py-20">
@@ -276,9 +252,9 @@ export function DirectorySection() {
           <div className="glass grid gap-8 rounded-2xl p-6 lg:grid-cols-2">
             <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
               <span className="label-mono mr-2">{t.dir.stateLabel}</span>
-              {STATES.map((s) => (
+              {STATE_NAMES.map((s) => (
                 <Pill key={s} active={state === s} onClick={() => switchState(s)}>
-                  {t.states[s]} ({COUNTS[s]})
+                  {t.states[s] ?? s} ({COUNTS[s] ?? 0})
                 </Pill>
               ))}
             </div>
@@ -419,50 +395,10 @@ export function DirectorySection() {
           </div>
         </ScrollReveal>
 
-        {state === "Maharashtra" && (
+        {stateNote && (
           <ScrollReveal distance={14}>
             <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-              {t.dir.mhNote}
-            </p>
-          </ScrollReveal>
-        )}
-
-        {state === "West Bengal" && (
-          <ScrollReveal distance={14}>
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-              {t.dir.wbNote}
-            </p>
-          </ScrollReveal>
-        )}
-
-        {state === "Bihar" && (
-          <ScrollReveal distance={14}>
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-              {t.dir.brNote}
-            </p>
-          </ScrollReveal>
-        )}
-
-        {state === "Rajasthan" && (
-          <ScrollReveal distance={14}>
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-              {t.dir.rjNote}
-            </p>
-          </ScrollReveal>
-        )}
-
-        {state === "Andhra Pradesh" && (
-          <ScrollReveal distance={14}>
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-              {t.dir.apNote}
-            </p>
-          </ScrollReveal>
-        )}
-
-        {state === "Karnataka" && (
-          <ScrollReveal distance={14}>
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-              {t.dir.kaNote}
+              {stateNote}
             </p>
           </ScrollReveal>
         )}

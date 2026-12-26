@@ -3,44 +3,19 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SITE } from "@/lib/config";
+import { STATE_MAP, STATE_NAMES } from "@/data/states";
 import { useLanguage } from "@/components/LanguageProvider";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import type { Lang } from "@/lib/i18n";
 import type { StateName } from "@/types/lawyer";
 
-const STATES: StateName[] = [
-  "Uttar Pradesh",
-  "Maharashtra",
-  "West Bengal",
-  "Bihar",
-  "Rajasthan",
-  "Andhra Pradesh",
-  "Karnataka",
-];
-
 const DEFAULT_TAGLINE = { text: "न्याय ही धर्म है", lang: "hi" };
-
-const TAGLINES: Record<StateName, { text: string; lang: string }> = {
-  "Uttar Pradesh": { text: "धर्मो रक्षति रक्षित", lang: "sa" },
-  Maharashtra: { text: "न्याय हाच धर्म", lang: "mr" },
-  "West Bengal": { text: "ন্যায়ই ধর্ম", lang: "bn" },
-  Bihar: { text: "न्याय ही धर्म बा", lang: "bho" },
-  Rajasthan: { text: "न्याय ही धरम है", lang: "mwr" },
-  "Andhra Pradesh": { text: "న్యాయమే ధర్మం", lang: "te" },
-  Karnataka: { text: "ನ್ಯಾಯವೇ ಧರ್ಮ", lang: "kn" },
-};
-
-const BIHAR_LANG_TAGLINES: Partial<Record<Lang, { text: string; lang: string }>> = {
-  bho: { text: "न्याय ही धर्म बा", lang: "bho" },
-  mai: { text: "न्याय टा धर्म अछि", lang: "mai" },
-  mag: { text: "न्याय ही धर्म हइ", lang: "mag" },
-  ur: { text: "انصاف ہی دھرم ہے", lang: "ur" },
-};
 
 const GLOBAL_LANG_TAGLINES: Partial<Record<Lang, { text: string; lang: string }>> = {
   ur: { text: "انصاف ہی دھرم ہے", lang: "ur" },
   pa: { text: "ਨਿਆਂ ਹੀ ਧਰਮ ਹੈ", lang: "pa" },
   mwr: { text: "न्याय ही धरम है", lang: "mwr" },
+  bns: { text: "न्याय ही धरम आय", lang: "bns" },
   te: { text: "న్యాయమే ధర్మం", lang: "te" },
   kn: { text: "ನ್ಯಾಯವೇ ಧರ್ಮ", lang: "kn" },
 };
@@ -52,7 +27,7 @@ export function HeroTagline() {
   useEffect(() => {
     const onState = (e: Event) => {
       const next = (e as CustomEvent<StateName>).detail;
-      if (next && STATES.includes(next)) setSelected(next);
+      if (next && STATE_MAP[next]) setSelected(next);
     };
     window.addEventListener("chsr:state", onState);
     return () => window.removeEventListener("chsr:state", onState);
@@ -63,16 +38,10 @@ export function HeroTagline() {
     window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: s }));
   };
 
-  const current =
-    selected === "Bihar" && BIHAR_LANG_TAGLINES[lang]
-      ? BIHAR_LANG_TAGLINES[lang]!
-      : selected === "Rajasthan" && lang === "pa"
-        ? GLOBAL_LANG_TAGLINES.pa!
-        : (selected === "Andhra Pradesh" || selected === "Karnataka") && lang === "ur"
-          ? GLOBAL_LANG_TAGLINES.ur!
-          : selected
-            ? TAGLINES[selected]
-            : GLOBAL_LANG_TAGLINES[lang] ?? DEFAULT_TAGLINE;
+  const cfg = selected ? STATE_MAP[selected] : null;
+  const current = cfg
+    ? cfg.langTaglines?.[lang] ?? cfg.tagline
+    : GLOBAL_LANG_TAGLINES[lang] ?? DEFAULT_TAGLINE;
 
   return (
     <>
@@ -82,7 +51,7 @@ export function HeroTagline() {
           aria-label="Select state"
           className="label-mono mb-6 flex flex-wrap items-center gap-x-2.5 gap-y-2"
         >
-          {STATES.map((s) => {
+          {STATE_NAMES.map((s) => {
             const active = selected === s;
             return (
               <span key={s} className="inline-flex items-center gap-2.5">
@@ -96,7 +65,7 @@ export function HeroTagline() {
                       : "text-white/60 hover:text-white"
                   }`}
                 >
-                  {t.states[s]}
+                  {t.states[s] ?? s}
                 </button>
                 <span aria-hidden="true" className="text-white/35">
                   •

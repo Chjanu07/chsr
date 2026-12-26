@@ -45,6 +45,19 @@ export function useLanguage(): LanguageContextValue {
 
 type PromptStep = "closed" | "ask-gps" | "confirm-regional" | "fallback";
 
+const LANG_TO_STATE: Partial<Record<Lang, StateName>> = {
+  hi: "Uttar Pradesh",
+  mr: "Maharashtra",
+  bn: "West Bengal",
+  te: "Andhra Pradesh",
+  kn: "Karnataka",
+  bho: "Bihar",
+  mai: "Bihar",
+  mag: "Bihar",
+  mwr: "Rajasthan",
+  bns: "Madhya Pradesh",
+};
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
   const [step, setStep] = useState<PromptStep>("closed");
@@ -92,20 +105,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const pickDirectLang = useCallback(
     (next: Lang) => {
       applyLang(next, true);
-      if (next === "mr") {
-        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Maharashtra" }));
-      } else if (next === "bn") {
-        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "West Bengal" }));
-      } else if (next === "te") {
-        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Andhra Pradesh" }));
-      } else if (next === "kn") {
-        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Karnataka" }));
-      } else if (next === "mai" || next === "mag" || next === "bho") {
-        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Bihar" }));
-      } else if (next === "mwr") {
-        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Rajasthan" }));
-      } else if (next === "hi") {
-        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: "Uttar Pradesh" }));
+      const targetState = LANG_TO_STATE[next];
+      if (targetState) {
+        window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: targetState }));
       }
       setStep("closed");
     },
@@ -130,13 +132,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
             detail: { coords, label: "Your live location", source: "gps", state: st },
           }),
         );
-        if (st) {
+        if (st && REGIONAL_PROMPTS[st]) {
           setDetectedState(st);
           window.dispatchEvent(new CustomEvent<StateName>("chsr:state", { detail: st }));
           setStep("confirm-regional");
         } else {
           setFallbackNote(
-            "You appear to be outside UP, Maharashtra, West Bengal, Bihar, Rajasthan, Andhra Pradesh & Karnataka. Keep English or pick a language below.",
+            "You appear to be outside our currently covered regional language zones. Keep English or pick a language below.",
           );
           setStep("fallback");
         }
@@ -227,7 +229,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
                 <div className="mt-6 border-t border-hairline pt-4">
                   <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/45">
-                    Or choose directly / सीधे भाषा चुनें / ನೇರವಾಗಿ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ
+                    Or choose directly / सीधे भाषा चुनें / నేరుగా భాషను ఎంచుకోండి
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {LANG_LIST.map((item) => (
