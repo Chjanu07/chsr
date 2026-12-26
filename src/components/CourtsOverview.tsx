@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Landmark, LocateFixed, Scale } from "lucide-react";
-import { ADVOCATES } from "@/data/advocates";
+import { useMemo } from "react";
+import { useLiveAdvocates } from "@/lib/advocateRegistry";
 import { STATE_CONFIGS } from "@/data/states";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { useLanguage } from "@/components/LanguageProvider";
 
-const STATE_COUNTS: Record<string, number> = Object.fromEntries(
-  STATE_CONFIGS.map((s) => [s.name, ADVOCATES.filter((l) => l.state === s.name).length]),
-);
-
 export function CourtsOverview() {
   const { t } = useLanguage();
+  const advocates = useLiveAdvocates();
+  const stateCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        STATE_CONFIGS.map((s) => [s.name, advocates.filter((l) => l.state === s.name).length]),
+      ),
+    [advocates],
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 sm:py-16">
@@ -65,7 +70,7 @@ export function CourtsOverview() {
                   {t.states[cfg.name] ?? cfg.name}
                 </span>
                 <span className="border border-white/25 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-white/75">
-                  {STATE_COUNTS[cfg.name] ?? 0}
+                  {stateCounts[cfg.name] ?? 0}
                 </span>
               </div>
 

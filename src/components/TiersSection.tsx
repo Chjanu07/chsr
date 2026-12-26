@@ -4,6 +4,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Soon } from "@/components/Soon";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { useMemo } from "react";
+import { tiersOf } from "@/lib/geo";
+import { useLiveAdvocates } from "@/lib/advocateRegistry";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { CourtTier } from "@/types/lawyer";
 
@@ -15,6 +18,15 @@ interface Counts {
 
 export function TiersSection({ counts }: { counts: Counts }) {
   const { t } = useLanguage();
+  const advocates = useLiveAdvocates();
+  const liveCounts = useMemo(
+    () => ({
+      district: advocates.filter((l) => tiersOf(l).includes("District Court")).length,
+      high: advocates.filter((l) => tiersOf(l).includes("High Court")).length,
+      supreme: advocates.filter((l) => tiersOf(l).includes("Supreme Court")).length,
+    }),
+    [advocates],
+  );
 
   const tiers: {
     tier: CourtTier;
@@ -26,21 +38,21 @@ export function TiersSection({ counts }: { counts: Counts }) {
     {
       tier: "District Court",
       name: t.courts["District Court"],
-      count: counts.district,
+      count: liveCounts.district,
       body: t.tiers.districtBody,
       soon: true,
     },
     {
       tier: "High Court",
       name: t.courts["High Court"],
-      count: counts.high,
+      count: liveCounts.high,
       body: t.tiers.highBody,
       soon: false,
     },
     {
       tier: "Supreme Court",
       name: t.courts["Supreme Court"],
-      count: counts.supreme,
+      count: liveCounts.supreme,
       body: t.tiers.supremeBody,
       soon: true,
     },

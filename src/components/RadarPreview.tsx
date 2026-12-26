@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, LocateFixed } from "lucide-react";
-import { ADVOCATES } from "@/data/advocates";
+import { useLiveAdvocates } from "@/lib/advocateRegistry";
 import { SITE } from "@/lib/config";
 import { bearingDeg, haversineKm } from "@/lib/geo";
 import type { Coordinates, StateName } from "@/types/lawyer";
@@ -67,6 +67,7 @@ function clamp(v: number, lo: number, hi: number): number {
 }
 
 export function RadarPreview() {
+  const advocates = useLiveAdvocates();
   const [origin, setOrigin] = useState<RadarOriginDetail | null>(null);
   const [radiusKm, setRadiusKm] = useState<number>(SITE.defaultRadiusKm);
   const [locating, setLocating] = useState(false);
@@ -125,7 +126,7 @@ export function RadarPreview() {
     const counts: [number, number, number, number] = [0, 0, 0, 0];
     let beyond = 0;
 
-    for (const lawyer of ADVOCATES) {
+    for (const lawyer of advocates) {
       if (!lawyer.coordinates) continue;
       const dist =
         Math.round(
@@ -413,7 +414,7 @@ export function RadarPreview() {
     statusHeadline = "LOCATION UNAVAILABLE";
     statusSub = errorMsg.toUpperCase();
   } else if (origin && totalFound === 0) {
-    statusHeadline = "NO ADVOCATES IN YOUR AREA YET";
+    statusHeadline = "NO advocates IN YOUR AREA YET";
     statusSub = `0 WITHIN ${radiusKm} KM OF ${origin.label.toUpperCase()} • EXPANDING SOON`;
   } else if (origin && totalFound > 0) {
     statusHeadline = `${totalFound} ADVOCATE${totalFound === 1 ? "" : "S"} DETECTED • WITHIN ${radiusKm} KM`;

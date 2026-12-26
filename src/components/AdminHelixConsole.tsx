@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import {
   AnimatePresence,
@@ -19,16 +27,16 @@ import {
   ChevronUp,
   Globe,
   Inbox,
-  Search,
   ShieldCheck,
   Sliders,
   Users,
   X,
 } from "lucide-react";
-import { ADVOCATES } from "@/data/advocates";
 import { STATE_CONFIGS } from "@/data/states";
 import { LANG_LIST } from "@/lib/i18n";
-import { practiceLabel, tiersOf } from "@/lib/geo";
+import { tiersOf } from "@/lib/geo";
+import { AdminAdvocateManager } from "@/components/AdminAdvocateManager";
+import { useLiveRegistry } from "@/lib/advocateRegistry";
 
 type ModuleId =
   | "telemetry"
@@ -116,13 +124,39 @@ const INITIAL_CONTROLS: ControlState = {
   noticeText: "Live radar coverage now spans 8 states & 13 Indian languages.",
 };
 
-const AUDIT_ENTRIES = [
-  { ts: "16:44 IST", actor: "ADMIN", action: "Firebase Hosting deploy live (chsr-d51d0.web.app)" },
-  { ts: "16:38 IST", actor: "SYSTEM", action: "Nearby radar deep-link enabled (/lawyers?nearby=1)" },
-  { ts: "16:38 IST", actor: "SYSTEM", action: "Book Consultation modal set to 'Will be available soon'" },
-  { ts: "15:26 IST", actor: "SYSTEM", action: "GPS location gate enforced on /lawyers directory" },
-  { ts: "14:55 IST", actor: "DATA", action: "Madhya Pradesh (91) & Bundeli (bns) synced to registry" },
-];
+class AdminErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-black p-6 text-center text-white">
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-white/60">
+            ADMIN RUNTIME ERROR
+          </p>
+          <p className="mt-3 max-w-lg font-mono text-xs text-white/90">
+            {this.state.error.message}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-6 bg-white px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.16em] text-black"
+          >
+            Reload Admin
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function HelixSpringBackdrop({ progress }: { progress: MotionValue<number> }) {
   const rotate = useTransform(progress, [0, MAX_INDEX], [0, 300]);
@@ -134,7 +168,6 @@ function HelixSpringBackdrop({ progress }: { progress: MotionValue<number> }) {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
     >
-      {/* Outer clockwise torque ring */}
       <motion.div
         style={{ rotate }}
         className="relative h-[540px] w-[540px] rounded-full border border-white/[0.09] sm:h-[680px] sm:w-[680px]"
@@ -147,13 +180,11 @@ function HelixSpringBackdrop({ progress }: { progress: MotionValue<number> }) {
         <span className="absolute right-0 top-1/2 h-px w-4 -translate-y-1/2 bg-white/60" />
       </motion.div>
 
-      {/* Inner reticle ring */}
       <motion.div
         style={{ rotate: counterRotate }}
         className="absolute h-[300px] w-[300px] rounded-full border border-dotted border-white/[0.12] sm:h-[380px] sm:w-[380px]"
       />
 
-      {/* Vertical helical spring wireframe */}
       <motion.svg
         style={{ y: coilShift }}
         viewBox="0 0 360 960"
@@ -210,9 +241,6 @@ function HelixCard({
   onOpen,
 }: HelixCardProps) {
   const Icon = mod.icon;
-
-  // delta > 0: upcoming (lower-right); delta = 0: front-center; delta < 0: passed (upper-left)
-  // Scrolling down moves cards clockwise: lower-right -> front-center -> upper-left
   const delta = useTransform(progress, (p) => index - p);
   const angleRad = useTransform(delta, (d) => d * ((62 * Math.PI) / 180));
 
@@ -232,16 +260,7 @@ function HelixCard({
 
   return (
     <motion.article
-      style={{
-        x,
-        y,
-        z,
-        rotateY,
-        rotateZ,
-        scale,
-        opacity,
-        zIndex,
-      }}
+      style={{ x, y, z, rotateY, rotateZ, scale, opacity, zIndex }}
       onClick={() => (isActive ? onOpen() : onFocus())}
       role="button"
       tabIndex={isActive ? 0 : -1}
@@ -326,7 +345,7 @@ function HelixCard({
   );
 }
 
-export function AdminHelixConsole() {
+function AdminHelixInner() {
   const stageRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef(0);
   const settleTimerRef = useRef<number | null>(null);
@@ -344,9 +363,7 @@ export function AdminHelixConsole() {
   const [openModule, setOpenModule] = useState<ModuleId | null>(null);
   const [viewportW, setViewportW] = useState(1280);
 
-  const [advQuery, setAdvQuery] = useState("");
-  const [advStateFilter, setAdvStateFilter] = useState<string>("All");
-  const [hiddenIds, setHiddenIds] = useState<Record<string, boolean>>({});
+  const { visibleAdvocates, addedAdvocates, hiddenIds, audit } = useLiveRegistry();
   const [leads, setLeads] = useState<LeadItem[]>(INITIAL_LEADS);
   const [controls, setControls] = useState<ControlState>(INITIAL_CONTROLS);
 
@@ -357,7 +374,6 @@ export function AdminHelixConsole() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Lock page scroll while inside the full-screen Helix viewport
   useEffect(() => {
     const prevHtml = document.documentElement.style.overflow;
     const prevBody = document.body.style.overflow;
@@ -396,9 +412,7 @@ export function AdminHelixConsole() {
   );
 
   const scheduleSnap = useCallback(() => {
-    if (settleTimerRef.current !== null) {
-      window.clearTimeout(settleTimerRef.current);
-    }
+    if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
     settleTimerRef.current = window.setTimeout(() => {
       const snapped = Math.round(targetRef.current);
       targetRef.current = snapped;
@@ -418,7 +432,6 @@ export function AdminHelixConsole() {
     [setProgressTarget],
   );
 
-  // Direct wheel / trackpad & touch listeners (immune to CSS sticky/overflow bugs)
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -494,14 +507,14 @@ export function AdminHelixConsole() {
     () =>
       STATE_CONFIGS.map((s) => ({
         name: s.name,
-        count: ADVOCATES.filter((l) => l.state === s.name).length,
+        count: visibleAdvocates.filter((l) => l.state === s.name).length,
       })).sort((a, b) => b.count - a.count),
-    [],
+    [visibleAdvocates],
   );
 
   const highCourtCount = useMemo(
-    () => ADVOCATES.filter((l) => tiersOf(l).includes("High Court")).length,
-    [],
+    () => visibleAdvocates.filter((l) => tiersOf(l).includes("High Court")).length,
+    [visibleAdvocates],
   );
 
   const newLeadsCount = leads.filter((l) => l.status === "New").length;
@@ -545,14 +558,14 @@ export function AdminHelixConsole() {
         code: "03",
         title: "Advocate Manager",
         subtitle:
-          "Search, verify, feature, or hide listings across all covered High Courts and District Courts without rebuilding.",
-        tag: "LIVE CRUD",
+          "Upload any Excel/CSV roll or add advocates manually with strict Bar Council format & name legal checks.",
+        tag: "EXCEL + LEGAL GUARD",
         icon: Users,
         statLabel: "TOTAL LISTED",
-        statValue: String(ADVOCATES.length),
+        statValue: String(visibleAdvocates.length),
         meta: [
-          ["VISIBLE", String(ADVOCATES.length - Object.values(hiddenIds).filter(Boolean).length)],
-          ["HIDDEN", String(Object.values(hiddenIds).filter(Boolean).length)],
+          ["ADDED", String(addedAdvocates.length)],
+          ["HIDDEN", String(hiddenIds.length)],
           ["STATES", String(STATE_CONFIGS.length)],
         ],
       },
@@ -597,7 +610,7 @@ export function AdminHelixConsole() {
         tag: "ACCESS GUARD",
         icon: ShieldCheck,
         statLabel: "AUDIT EVENTS",
-        statValue: String(AUDIT_ENTRIES.length),
+        statValue: String(audit.length),
         meta: [
           ["INDEXING", "NOINDEX"],
           ["AUTH", "FIREBASE READY"],
@@ -605,21 +618,18 @@ export function AdminHelixConsole() {
         ],
       },
     ],
-    [controls, hiddenIds, highCourtCount, leads, newLeadsCount, stateCounts],
+    [
+      addedAdvocates.length,
+      audit.length,
+      controls,
+      hiddenIds.length,
+      highCourtCount,
+      leads,
+      newLeadsCount,
+      stateCounts,
+      visibleAdvocates.length,
+    ],
   );
-
-  const filteredAdvocates = useMemo(() => {
-    const q = advQuery.trim().toLowerCase();
-    return ADVOCATES.filter((l) => {
-      if (advStateFilter !== "All" && l.state !== advStateFilter) return false;
-      if (!q) return true;
-      return (
-        l.lawyerName.toLowerCase().includes(q) ||
-        (l.enrolmentNumber ?? "").toLowerCase().includes(q) ||
-        l.locationDistrict.toLowerCase().includes(q)
-      );
-    }).slice(0, 24);
-  }, [advQuery, advStateFilter]);
 
   const isCompact = viewportW < 640;
   const radiusX = isCompact ? 130 : viewportW < 1024 ? 270 : 380;
@@ -630,14 +640,10 @@ export function AdminHelixConsole() {
   const openedMod = openModule ? modules.find((m) => m.id === openModule) ?? null : null;
 
   return (
-    <div
-      ref={stageRef}
-      className="fixed inset-0 overflow-hidden bg-black text-white select-none"
-    >
+    <div ref={stageRef} className="fixed inset-0 overflow-hidden bg-black text-white select-none">
       <div className="grid-bg pointer-events-none fixed inset-0" aria-hidden="true" />
       <div className="vignette pointer-events-none fixed inset-0" aria-hidden="true" />
 
-      {/* Top HUD Bar */}
       <header className="glass fixed inset-x-0 top-0 z-40 border-x-0 border-t-0">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
           <div className="flex items-center gap-4">
@@ -654,19 +660,28 @@ export function AdminHelixConsole() {
             </span>
           </div>
 
-          <div className="flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.15em]">
-            <span className="hidden text-white/60 sm:inline">
+          <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.15em]">
+            <span className="hidden text-white/60 md:inline">
               COIL {activeMod.code} / 06 • CW {angleDeg}°
             </span>
-            <span className="inline-flex items-center gap-2 border border-white/25 px-2.5 py-1 text-white/85">
+            <button
+              type="button"
+              onClick={() => {
+                jumpToModule(2);
+                setOpenModule("advocates");
+              }}
+              className="border border-white bg-white px-3 py-1 text-black transition-opacity hover:opacity-85"
+            >
+              + EXCEL / ADD LAWYER
+            </button>
+            <span className="hidden items-center gap-2 border border-white/25 px-2.5 py-1 text-white/85 sm:inline-flex">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white shadow-[0_0_8px_#fff]" />
-              HUD LIVE
+              HUD v2.2
             </span>
           </div>
         </div>
       </header>
 
-      {/* Top-left subtle legend (clear of bottom corners) */}
       <div className="pointer-events-none fixed left-6 top-20 z-30 hidden max-w-xs lg:block">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
           CLOCKWISE SPRING NAVIGATION
@@ -677,7 +692,6 @@ export function AdminHelixConsole() {
         </p>
       </div>
 
-      {/* Main 3D Helix Stage */}
       <div className="relative flex h-full w-full items-center justify-center pt-10">
         <HelixSpringBackdrop progress={smoothProgress} />
 
@@ -702,7 +716,6 @@ export function AdminHelixConsole() {
         </div>
       </div>
 
-      {/* Right-side interactive coil dial (01 - 06) */}
       <aside
         aria-label="Helix module dial"
         className="fixed right-4 top-1/2 z-30 flex -translate-y-1/2 flex-col items-end gap-2 sm:right-6"
@@ -760,7 +773,6 @@ export function AdminHelixConsole() {
         </button>
       </aside>
 
-      {/* Bottom Open CTA */}
       <div className="fixed bottom-7 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3">
         <button
           type="button"
@@ -772,7 +784,6 @@ export function AdminHelixConsole() {
         </button>
       </div>
 
-      {/* Expanded Interactive Module Workspace Drawer */}
       <AnimatePresence>
         {openedMod && (
           <motion.div
@@ -818,10 +829,13 @@ export function AdminHelixConsole() {
                     <div className="grid gap-4 sm:grid-cols-3">
                       {[
                         ["Active Host", "chsr-d51d0.web.app"],
-                        ["Listed Advocates", `${ADVOCATES.length} Verified Rolls`],
+                        ["Listed Advocates", `${visibleAdvocates.length} Verified Rolls`],
                         ["Radar Radius", "10 – 300 KM Live"],
                       ].map(([label, val]) => (
-                        <div key={label} className="rounded-xl border border-white/15 bg-white/[0.03] p-4">
+                        <div
+                          key={label}
+                          className="rounded-xl border border-white/15 bg-white/[0.03] p-4"
+                        >
                           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/50">
                             {label}
                           </p>
@@ -863,7 +877,9 @@ export function AdminHelixConsole() {
                       </p>
                       <div className="space-y-3">
                         {stateCounts.map((st) => {
-                          const pct = Math.round((st.count / ADVOCATES.length) * 100);
+                          const pct = Math.round(
+                            (st.count / Math.max(1, visibleAdvocates.length)) * 100,
+                          );
                           return (
                             <div key={st.name}>
                               <div className="mb-1 flex justify-between font-mono text-xs">
@@ -896,72 +912,7 @@ export function AdminHelixConsole() {
                   </div>
                 )}
 
-                {openedMod.id === "advocates" && (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap gap-3">
-                      <div className="relative flex-1">
-                        <Search
-                          size={14}
-                          strokeWidth={1.5}
-                          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ash"
-                        />
-                        <input
-                          type="text"
-                          value={advQuery}
-                          onChange={(e) => setAdvQuery(e.target.value)}
-                          placeholder="Search name, enrolment no., or district…"
-                          className="glass w-full py-2.5 pl-10 pr-4 text-sm text-white outline-none focus:border-white/60"
-                        />
-                      </div>
-                      <select
-                        value={advStateFilter}
-                        onChange={(e) => setAdvStateFilter(e.target.value)}
-                        aria-label="Filter state"
-                        className="glass px-3 py-2.5 font-mono text-xs uppercase text-white outline-none"
-                      >
-                        <option value="All" className="bg-black">
-                          All States ({ADVOCATES.length})
-                        </option>
-                        {STATE_CONFIGS.map((s) => (
-                          <option key={s.name} value={s.name} className="bg-black">
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="divide-y divide-white/10 rounded-xl border border-hairline">
-                      {filteredAdvocates.map((l) => {
-                        const isHidden = Boolean(hiddenIds[l.id]);
-                        return (
-                          <div
-                            key={l.id}
-                            className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${
-                              isHidden ? "opacity-45" : ""
-                            }`}
-                          >
-                            <div>
-                              <p className="text-sm font-medium text-white">{l.lawyerName}</p>
-                              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-ash">
-                                {l.state} • {l.locationDistrict} • {practiceLabel(l) ?? "N/A"} •{" "}
-                                {l.enrolmentNumber ?? "Roll unlisted"}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setHiddenIds((prev) => ({ ...prev, [l.id]: !prev[l.id] }))
-                              }
-                              className="border border-white/30 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white transition-colors hover:bg-white hover:text-black"
-                            >
-                              {isHidden ? "Restore" : "Hide"}
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+                {openedMod.id === "advocates" && <AdminAdvocateManager />}
 
                 {openedMod.id === "leads" && (
                   <div className="space-y-3">
@@ -1072,7 +1023,7 @@ export function AdminHelixConsole() {
                       </p>
                     </div>
                     <div className="divide-y divide-white/10 rounded-xl border border-hairline">
-                      {AUDIT_ENTRIES.map((e, i) => (
+                      {audit.map((e, i) => (
                         <div
                           key={i}
                           className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-xs"
@@ -1092,5 +1043,13 @@ export function AdminHelixConsole() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export function AdminHelixConsole() {
+  return (
+    <AdminErrorBoundary>
+      <AdminHelixInner />
+    </AdminErrorBoundary>
   );
 }

@@ -2,16 +2,13 @@
 
 import Link from "next/link";
 import { ArrowRight, Compass, Globe, Landmark, Scale, Search, ShieldCheck } from "lucide-react";
-import { ADVOCATES } from "@/data/advocates";
+import { useMemo } from "react";
+import { useLiveAdvocates } from "@/lib/advocateRegistry";
 import { STATE_CONFIGS } from "@/data/states";
 import { LANG_LIST } from "@/lib/i18n";
 import { SITE } from "@/lib/config";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { useLanguage } from "@/components/LanguageProvider";
-
-const STATE_COUNTS: Record<string, number> = Object.fromEntries(
-  STATE_CONFIGS.map((s) => [s.name, ADVOCATES.filter((l) => l.state === s.name).length]),
-);
 
 const STEPS = [
   {
@@ -36,6 +33,14 @@ const STEPS = [
 
 export function HomeOverview() {
   const { t } = useLanguage();
+  const advocates = useLiveAdvocates();
+  const stateCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        STATE_CONFIGS.map((s) => [s.name, advocates.filter((l) => l.state === s.name).length]),
+      ),
+    [advocates],
+  );
 
   return (
     <>
@@ -65,7 +70,7 @@ export function HomeOverview() {
               <ScrollReveal variant="panel" distance={22}>
                 <div className="glass grid grid-cols-3 gap-4 rounded-2xl p-6 text-center">
                   <div>
-                    <p className="display text-3xl sm:text-4xl">{ADVOCATES.length}</p>
+                    <p className="display text-3xl sm:text-4xl">{advocates.length}</p>
                     <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ash">
                       Advocates
                     </p>
@@ -119,7 +124,7 @@ export function HomeOverview() {
               <div className="flex items-center gap-3">
                 <Globe size={16} strokeWidth={1.5} className="text-white/75" />
                 <p className="text-sm text-ash">
-                  Ready to search all {ADVOCATES.length} listed advocates by court, bench, or
+                  Ready to search all {advocates.length} listed advocates by court, bench, or
                   distance?
                 </p>
               </div>
@@ -182,7 +187,7 @@ export function HomeOverview() {
                       {t.states[cfg.name] ?? cfg.name}
                     </span>
                     <span className="border border-white/25 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-white/75">
-                      {STATE_COUNTS[cfg.name] ?? 0}
+                      {stateCounts[cfg.name] ?? 0}
                     </span>
                   </div>
 

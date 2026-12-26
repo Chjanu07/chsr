@@ -12,7 +12,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { ADVOCATES } from "@/data/advocates";
+import { useLiveAdvocates } from "@/lib/advocateRegistry";
 import { STATE_CONFIGS, STATE_MAP, STATE_NAMES } from "@/data/states";
 import { SITE } from "@/lib/config";
 import { practiceYears, stateOf, tiersOf, withDistance } from "@/lib/geo";
@@ -68,6 +68,7 @@ function Pill({
 
 export function LawyersDirectory() {
   const { t } = useLanguage();
+  const advocates = useLiveAdvocates();
   const [unlocked, setUnlocked] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [permissionFailed, setPermissionFailed] = useState(false);
@@ -317,13 +318,13 @@ export function LawyersDirectory() {
   const stateCountsForCourt = useMemo(() => {
     const map: Record<string, number> = { All: 0 };
     for (const s of STATE_NAMES) map[s] = 0;
-    for (const l of ADVOCATES) {
+    for (const l of advocates) {
       if (court !== "All" && !tiersOf(l).includes(court)) continue;
       map.All += 1;
       map[l.state] = (map[l.state] ?? 0) + 1;
     }
     return map;
-  }, [court]);
+  }, [advocates, court]);
 
   const statesWithMatches = useMemo(
     () => STATE_NAMES.filter((s) => (stateCountsForCourt[s] ?? 0) > 0),
@@ -334,14 +335,14 @@ export function LawyersDirectory() {
     if (state === "All") return [];
     const set = Array.from(
       new Set(
-        ADVOCATES.filter(
+        advocates.filter(
           (l) => l.state === state && (court === "All" || tiersOf(l).includes(court)),
         ).map((l) => l.locationDistrict),
       ),
     );
     const named = set.filter((d) => d !== state).sort();
     return set.includes(state) ? [...named, state] : named;
-  }, [state, court]);
+  }, [advocates, state, court]);
 
   const applyRadiusFilter = Boolean(
     origin && (nearbyMode || origin.key !== "live" || (gpsState && state === gpsState)),
@@ -356,8 +357,8 @@ export function LawyersDirectory() {
 
     const base =
       nearbyMode || state === "All"
-        ? ADVOCATES
-        : ADVOCATES.filter((l) => l.state === state);
+        ? advocates
+        : advocates.filter((l) => l.state === state);
 
     let list: LawyerWithDistance[] = origin
       ? withDistance(base, origin.coords)
@@ -392,7 +393,7 @@ export function LawyersDirectory() {
         : practiceYears(b) - practiceYears(a),
     );
     return { results: list, unplaced: skipped };
-  }, [unlocked, nearbyMode, state, origin, applyRadiusFilter, radius, court, minYears, district, query, sort]);
+  }, [advocates, unlocked, nearbyMode, state, origin, applyRadiusFilter, radius, court, minYears, district, query, sort]);
 
   useEffect(() => {
     setShown(PAGE_SIZE);
@@ -477,7 +478,7 @@ export function LawyersDirectory() {
               Private • On-device distance only
             </span>
             <span>
-              {ADVOCATES.length} advocates across {STATE_CONFIGS.length} states
+              {advocates.length} advocates across {STATE_CONFIGS.length} states
             </span>
           </div>
 
