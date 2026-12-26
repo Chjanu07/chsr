@@ -4,15 +4,12 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import Link from "next/link";
 import {
   ArrowLeft,
-  Building2,
-  Landmark,
-  Layers,
   LocateFixed,
   Lock,
   MapPin,
-  Scale,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { ADVOCATES } from "@/data/advocates";
@@ -30,17 +27,7 @@ import { RegionSelector } from "@/components/RegionSelector";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { useLanguage } from "@/components/LanguageProvider";
 
-const COURT_CARDS: {
-  value: CourtFilter;
-  icon: typeof Layers;
-  subtitle: string;
-}[] = [
-  { value: "All", icon: Layers, subtitle: "Every court tier combined" },
-  { value: "District Court", icon: Building2, subtitle: "District & Sessions Courts" },
-  { value: "High Court", icon: Landmark, subtitle: "Principal seats & benches" },
-  { value: "Supreme Court", icon: Scale, subtitle: "Supreme Court of India" },
-];
-
+const COURT_FILTERS: CourtFilter[] = ["All", "District Court", "High Court", "Supreme Court"];
 const EXPERIENCE_VALUES = [0, 5, 15, 30];
 const PAGE_SIZE = 12;
 
@@ -88,6 +75,9 @@ export function LawyersDirectory() {
   const [locating, setLocating] = useState(false);
   const [manualState, setManualState] = useState<StateName>(STATE_NAMES[0]);
 
+  const [nearbyMode, setNearbyMode] = useState(false);
+  const [showFilters, setShowFilters] = useState(true);
+
   const [court, setCourt] = useState<CourtFilter>("All");
   const [state, setState] = useState<StateName | "All">("All");
   const [urlPinnedState, setUrlPinnedState] = useState(false);
@@ -102,7 +92,7 @@ export function LawyersDirectory() {
   const [shown, setShown] = useState(PAGE_SIZE);
 
   const applyGpsCoords = useCallback(
-    (coords: Coordinates, preserveStateSelection: boolean) => {
+    (coords: Coordinates, preserveStateSelection: boolean, keepNearbyAllStates = false) => {
       const st = stateOf(coords);
       const payload = { coords, label: "Your live location", source: "gps" as const, state: st };
       try {
@@ -121,6 +111,12 @@ export function LawyersDirectory() {
       setPermissionFailed(false);
       setGateError("");
 
+      if (keepNearbyAllStates) {
+        setState("All");
+        setGeoMsg(st ? `${t.dir.geoActive} • ${t.states[st] ?? st}` : t.dir.geoActive);
+        return;
+      }
+
       if (st && STATE_MAP[st]) {
         if (!preserveStateSelection) setState(st);
         setGeoMsg(`${t.dir.geoActive} • ${t.states[st] ?? st}`);
@@ -133,7 +129,7 @@ export function LawyersDirectory() {
   );
 
   const requestLocationAccess = useCallback(
-    (preserveStateSelection = urlPinnedState) => {
+    (preserveStateSelection = urlPinnedState, keepNearbyAllStates = nearbyMode) => {
       if (typeof navigator === "undefined" || !navigator.geolocation) {
         setGateError(t.dir.geoUnsupported);
         setPermissionFailed(true);
@@ -151,6 +147,7 @@ export function LawyersDirectory() {
           applyGpsCoords(
             { lat: pos.coords.latitude, lng: pos.coords.longitude },
             preserveStateSelection,
+            keepNearbyAllStates,
           );
         },
         (err) => {
@@ -164,22 +161,38 @@ export function LawyersDirectory() {
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
       );
     },
-    [applyGpsCoords, t, urlPinnedState],
+    [applyGpsCoords, nearbyMode, t, urlPinnedState],
   );
 
-  // Read URL params (?state=...&court=...) and unlock only if GPS was already granted
+  // Read URL params (?nearby=1&radius=300&state=...&court=...) and restore GPS session
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const qNearby = params.get("nearby") === "1";
+    const qRadius = Number(params.get("radius"));
     const qState = params.get("state");
     const qCourt = params.get("court");
     let hasUrlState = false;
+
+    if (Number.isFinite(qRadius) && qRadius >= SITE.minRadiusKm && qRadius <= SITE.maxRadiusKm) {
+      setRadius(qRadius);
+    }
+
+    if (qNearby) {
+      setNearbyMode(true);
+      setShowFilters(false);
+      setState("All");
+      setSort("distance");
+    }
 
     if (qState && STATE_MAP[qState]) {
       setState(qState);
       setManualState(qState);
       setUrlPinnedState(true);
+      setNearbyMode(false);
+      setShowFilters(true);
       hasUrlState = true;
     }
+
     if (
       qCourt === "All" ||
       qCourt === "District Court" ||
@@ -201,11 +214,15 @@ export function LawyersDirectory() {
         };
         if (parsed?.source === "gps" && parsed.coords) {
           restored = true;
-          setOrigin({ key: "live", label: parsed.label || "Your live location", coords: parsed.coords });
+          setOrigin({
+            key: "live",
+            label: parsed.label || "Your live location",
+            coords: parsed.coords,
+          });
           setSort("distance");
           if (parsed.state && STATE_MAP[parsed.state]) {
             setGpsState(parsed.state);
-            if (!hasUrlState) setState(parsed.state);
+            if (!hasUrlState && !qNearby) setState(parsed.state);
           }
           setUnlocked(true);
         }
@@ -219,7 +236,7 @@ export function LawyersDirectory() {
         .query({ name: "geolocation" as PermissionName })
         .then((status) => {
           if (status.state === "granted") {
-            requestLocationAccess(hasUrlState);
+            requestLocationAccess(hasUrlState, qNearby);
           }
         })
         .catch(() => {});
@@ -246,16 +263,17 @@ export function LawyersDirectory() {
       setGateError("");
       if (detail.state && STATE_MAP[detail.state]) {
         setGpsState(detail.state);
-        if (!urlPinnedState) setState(detail.state);
+        if (!urlPinnedState && !nearbyMode) setState(detail.state);
         setGeoMsg(`${t.dir.geoActive} • ${t.states[detail.state] ?? detail.state}`);
       }
     };
     window.addEventListener("chsr:origin", onOrigin);
     return () => window.removeEventListener("chsr:origin", onOrigin);
-  }, [t, urlPinnedState]);
+  }, [nearbyMode, t, urlPinnedState]);
 
   const switchState = (next: StateName | "All") => {
-    if (next === state) return;
+    if (next === state && !nearbyMode) return;
+    setNearbyMode(false);
     setState(next);
     setDistrict("All");
     if (origin && origin.key !== "live") {
@@ -271,6 +289,7 @@ export function LawyersDirectory() {
     const coords = cfg?.cities[name];
     if (!coords) return;
     const label = cfg.cityLabels?.[name] ?? name;
+    setNearbyMode(false);
     setOrigin({ key: name, label, coords });
     setSort("distance");
     setGeoMsg("");
@@ -289,25 +308,11 @@ export function LawyersDirectory() {
   };
 
   const clearDistanceFilter = () => {
+    setNearbyMode(false);
     setOrigin(null);
     setSort("experience");
     setGeoMsg("");
   };
-
-  const courtCountsInRegion = useMemo(() => {
-    const out: Record<CourtFilter, number> = {
-      All: 0,
-      "District Court": 0,
-      "High Court": 0,
-      "Supreme Court": 0,
-    };
-    for (const l of ADVOCATES) {
-      if (state !== "All" && l.state !== state) continue;
-      out.All += 1;
-      for (const tier of tiersOf(l)) out[tier] += 1;
-    }
-    return out;
-  }, [state]);
 
   const stateCountsForCourt = useMemo(() => {
     const map: Record<string, number> = { All: 0 };
@@ -338,6 +343,10 @@ export function LawyersDirectory() {
     return set.includes(state) ? [...named, state] : named;
   }, [state, court]);
 
+  const applyRadiusFilter = Boolean(
+    origin && (nearbyMode || origin.key !== "live" || (gpsState && state === gpsState)),
+  );
+
   const { results, unplaced } = useMemo(() => {
     if (!unlocked) return { results: [] as LawyerWithDistance[], unplaced: 0 };
 
@@ -346,7 +355,9 @@ export function LawyersDirectory() {
     let skipped = 0;
 
     const base =
-      state === "All" ? ADVOCATES : ADVOCATES.filter((l) => l.state === state);
+      nearbyMode || state === "All"
+        ? ADVOCATES
+        : ADVOCATES.filter((l) => l.state === state);
 
     let list: LawyerWithDistance[] = origin
       ? withDistance(base, origin.coords)
@@ -355,7 +366,7 @@ export function LawyersDirectory() {
     list = list.filter((l) => {
       if (court !== "All" && !tiersOf(l).includes(court)) return false;
       if (minYears > 0 && practiceYears(l) < minYears) return false;
-      if (district !== "All" && l.locationDistrict !== district) return false;
+      if (!nearbyMode && district !== "All" && l.locationDistrict !== district) return false;
       if (q) {
         const nameHit = l.lawyerName.toLowerCase().includes(q);
         const enrolHit =
@@ -365,7 +376,7 @@ export function LawyersDirectory() {
         const distHit = l.locationDistrict.toLowerCase().includes(q);
         if (!nameHit && !enrolHit && !stateHit && !distHit) return false;
       }
-      if (origin && state === (gpsState ?? state)) {
+      if (applyRadiusFilter) {
         if (l.distanceKm === null) {
           skipped += 1;
           return false;
@@ -381,13 +392,14 @@ export function LawyersDirectory() {
         : practiceYears(b) - practiceYears(a),
     );
     return { results: list, unplaced: skipped };
-  }, [unlocked, state, origin, gpsState, radius, court, minYears, district, query, sort]);
+  }, [unlocked, nearbyMode, state, origin, applyRadiusFilter, radius, court, minYears, district, query, sort]);
 
   useEffect(() => {
     setShown(PAGE_SIZE);
-  }, [state, origin, radius, court, minYears, district, query, sort]);
+  }, [nearbyMode, state, origin, radius, court, minYears, district, query, sort]);
 
   const clearAll = () => {
+    setNearbyMode(false);
     setCourt("All");
     setMinYears(0);
     setDistrict("All");
@@ -464,7 +476,9 @@ export function LawyersDirectory() {
               <ShieldCheck size={12} strokeWidth={1.5} />
               Private • On-device distance only
             </span>
-            <span>{ADVOCATES.length} advocates across {STATE_CONFIGS.length} states</span>
+            <span>
+              {ADVOCATES.length} advocates across {STATE_CONFIGS.length} states
+            </span>
           </div>
 
           {gateError && (
@@ -507,98 +521,87 @@ export function LawyersDirectory() {
     );
   }
 
-  const activeStateCfg = state === "All" ? null : STATE_MAP[state];
+  const activeStateCfg = nearbyMode || state === "All" ? null : STATE_MAP[state];
   const stateNote =
-    state === "All" ? undefined : (t.dir.stateNotes[state] ?? STATE_MAP[state]?.note);
-  const activeRegionLabel =
-    state === "All" ? `${STATE_CONFIGS.length} States` : (t.states[state] ?? state);
+    nearbyMode || state === "All"
+      ? undefined
+      : (t.dir.stateNotes[state] ?? STATE_MAP[state]?.note);
+  const activeRegionLabel = nearbyMode
+    ? "Near You"
+    : state === "All"
+      ? `${STATE_CONFIGS.length} States`
+      : (t.states[state] ?? state);
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-12 sm:py-16">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-7xl px-6 py-10 sm:py-14">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-6">
           <Link
             href="/"
             className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/70 transition-colors hover:text-white"
           >
             <ArrowLeft size={13} strokeWidth={1.5} />
-            Home
+            Back to Radar
           </Link>
           <Link
             href="/courts"
             className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/60 transition-colors hover:text-white"
           >
-            Courts Overview
+            Courts
           </Link>
         </div>
-        <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white/70">
-          <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_#fff]" />
-          {origin ? `LOCATION ACTIVE • ${origin.label}` : "DIRECTORY UNLOCKED"}
-        </span>
+
+        <button
+          type="button"
+          onClick={() => setShowFilters((v) => !v)}
+          className="inline-flex items-center gap-2 border border-white/35 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white transition-colors hover:border-white hover:bg-white hover:text-black"
+        >
+          <SlidersHorizontal size={12} strokeWidth={1.5} />
+          {showFilters ? "Hide Filters" : "Filters & Other States"}
+        </button>
       </div>
 
-      <ScrollReveal distance={18}>
-        <p className="label-mono mb-3">{t.dir.kicker}</p>
-      </ScrollReveal>
-      <ScrollReveal distance={28}>
-        <h1 className="display text-4xl leading-tight sm:text-6xl">{t.dir.heading}</h1>
-      </ScrollReveal>
-      <ScrollReveal distance={20}>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ash">
-          {t.dir.disclaimerPrefix}
-          {SITE.name}
-          {t.dir.disclaimerSuffix}
-        </p>
-      </ScrollReveal>
+      {/* Compact focused header so nearby lawyers appear immediately */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="label-mono inline-flex items-center gap-2 text-white/70">
+            <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_#fff]" />
+            {nearbyMode
+              ? `NEARBY RADAR RESULTS • WITHIN ${radius} KM`
+              : `${t.dir.kicker}`}
+          </p>
+          <h1 className="display mt-2 text-3xl leading-tight sm:text-5xl">
+            {nearbyMode
+              ? `${results.length} Lawyer${results.length === 1 ? "" : "s"} Near You`
+              : t.dir.heading}
+          </h1>
+        </div>
 
-      {/* Court Type Selector */}
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {COURT_CARDS.map((card, idx) => {
-          const Icon = card.icon;
-          const active = court === card.value;
-          return (
-            <ScrollReveal
-              key={card.value}
-              variant="card"
-              distance={18 + idx * 5}
-              delay={idx * 0.03}
-            >
-              <button
-                type="button"
-                onClick={() => setCourt(card.value)}
-                aria-pressed={active}
-                className={`flex h-full w-full flex-col rounded-2xl border p-5 text-left transition-all ${
-                  active
-                    ? "border-white bg-white text-black shadow-2xl"
-                    : "glass-card border-white/15 text-white hover:border-white/50"
-                }`}
-              >
-                <span
-                  className={`inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] ${
-                    active ? "text-black/75" : "text-white/70"
-                  }`}
-                >
-                  <Icon size={14} strokeWidth={1.5} />
-                  {t.courts[card.value]}
-                </span>
-                <p className="display mt-4 text-4xl">{courtCountsInRegion[card.value]}</p>
-                <p
-                  className={`mt-1 font-mono text-[10px] uppercase tracking-[0.12em] ${
-                    active ? "text-black/65" : "text-ash"
-                  }`}
-                >
-                  {card.subtitle}
-                </p>
-              </button>
-            </ScrollReveal>
-          );
-        })}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="label-mono">{t.dir.sort}</span>
+          <Pill active={sort === "experience"} onClick={() => setSort("experience")}>
+            {t.dir.experience}
+          </Pill>
+          <button
+            type="button"
+            disabled={!origin}
+            onClick={() => setSort("distance")}
+            aria-pressed={sort === "distance" && !!origin}
+            className={`border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
+              sort === "distance" && origin
+                ? "border-white bg-white text-black"
+                : "border-white/25 text-white/70 hover:border-white hover:text-white"
+            }`}
+          >
+            {t.dir.distance}
+          </button>
+        </div>
       </div>
 
-      {/* Filter Console */}
-      <section id="directory" className="scroll-mt-24">
-        <ScrollReveal variant="panel" distance={22} className="mt-8">
-          <div className="glass grid gap-8 rounded-2xl p-6 lg:grid-cols-2">
+      {/* Collapsible Filter Console (hidden by default in direct nearby mode) */}
+      {showFilters && (
+        <section id="directory" className="scroll-mt-24">
+          <div className="glass mt-6 grid gap-8 rounded-2xl p-6 lg:grid-cols-2">
             <div className="lg:col-span-2">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <span className="label-mono flex items-center gap-2">
@@ -610,7 +613,10 @@ export function LawyersDirectory() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => requestLocationAccess(false)}
+                    onClick={() => {
+                      setNearbyMode(true);
+                      requestLocationAccess(false, true);
+                    }}
                     disabled={locating}
                     className="inline-flex items-center gap-2 bg-white px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-black transition-opacity hover:opacity-85 disabled:opacity-60"
                   >
@@ -630,7 +636,20 @@ export function LawyersDirectory() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <Pill active={state === "All"} onClick={() => switchState("All")}>
+                {origin && (
+                  <Pill
+                    active={nearbyMode}
+                    onClick={() => {
+                      setNearbyMode(true);
+                      setState("All");
+                      setDistrict("All");
+                      setSort("distance");
+                    }}
+                  >
+                    Near Me ({radius} km)
+                  </Pill>
+                )}
+                <Pill active={!nearbyMode && state === "All"} onClick={() => switchState("All")}>
                   {t.dir.all} ({stateCountsForCourt.All ?? 0})
                 </Pill>
                 {STATE_NAMES.map((s) => {
@@ -638,7 +657,7 @@ export function LawyersDirectory() {
                   return (
                     <Pill
                       key={s}
-                      active={state === s}
+                      active={!nearbyMode && state === s}
                       muted={count === 0}
                       onClick={() => switchState(s)}
                     >
@@ -687,7 +706,7 @@ export function LawyersDirectory() {
             </div>
 
             <div>
-              {state !== "All" ? (
+              {!nearbyMode && state !== "All" ? (
                 <RegionSelector
                   state={state}
                   selected={origin?.key ?? null}
@@ -695,10 +714,13 @@ export function LawyersDirectory() {
                 />
               ) : (
                 <div className="flex h-full flex-col justify-center rounded-xl border border-hairline p-4">
-                  <p className="label-mono text-white/70">ALL-INDIA VIEW ACTIVE</p>
+                  <p className="label-mono text-white/70">
+                    {nearbyMode ? "LIVE RADAR ACTIVE" : "ALL-INDIA VIEW ACTIVE"}
+                  </p>
                   <p className="mt-2 text-sm text-ash">
-                    Showing advocates across all {STATE_CONFIGS.length} states. Pick a state above
-                    to filter by a specific district or city hub.
+                    {nearbyMode
+                      ? `Showing advocates within ${radius} km of your current GPS location across all covered states.`
+                      : `Showing advocates across all ${STATE_CONFIGS.length} states. Pick a state above to choose a district or city hub.`}
                   </p>
                 </div>
               )}
@@ -758,7 +780,18 @@ export function LawyersDirectory() {
               </div>
             </div>
 
-            <div className="grid gap-6 border-t border-hairline pt-6 lg:col-span-2 lg:grid-cols-2">
+            <div className="grid gap-6 border-t border-hairline pt-6 lg:col-span-2 lg:grid-cols-3">
+              <div>
+                <p className="label-mono mb-3">{t.dir.courtLevel}</p>
+                <div className="flex flex-wrap gap-2">
+                  {COURT_FILTERS.map((c) => (
+                    <Pill key={c} active={court === c} onClick={() => setCourt(c)}>
+                      {t.courts[c]}
+                    </Pill>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <p className="label-mono mb-3">{t.dir.minPractice}</p>
                 <div className="flex flex-wrap gap-2">
@@ -770,7 +803,7 @@ export function LawyersDirectory() {
                 </div>
               </div>
 
-              {districts.length > 0 && (
+              {districts.length > 0 && !nearbyMode && (
                 <div>
                   <p className="label-mono mb-3">{t.dir.districtBench}</p>
                   <div className="flex flex-wrap gap-2">
@@ -784,120 +817,97 @@ export function LawyersDirectory() {
               )}
             </div>
           </div>
-        </ScrollReveal>
+        </section>
+      )}
 
-        <ScrollReveal variant="panel" distance={16} className="mt-10">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ash">
-              {results.length} {results.length === 1 ? t.dir.foundOne : t.dir.foundMany} •{" "}
-              {t.courts[court]} • {activeRegionLabel}
-              {origin && state === (gpsState ?? state)
-                ? ` • ${radius} km ${t.dir.withinKm}`
-                : ""}
-            </p>
-            <div className="flex items-center gap-2">
-              <span className="label-mono">{t.dir.sort}</span>
-              <Pill active={sort === "experience"} onClick={() => setSort("experience")}>
-                {t.dir.experience}
-              </Pill>
-              <button
-                type="button"
-                disabled={!origin}
-                onClick={() => setSort("distance")}
-                aria-pressed={sort === "distance" && !!origin}
-                className={`border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
-                  sort === "distance" && origin
-                    ? "border-white bg-white text-black"
-                    : "border-white/25 text-white/70 hover:border-white hover:text-white"
-                }`}
-              >
-                {t.dir.distance}
-              </button>
-            </div>
-          </div>
-        </ScrollReveal>
+      {/* Summary line */}
+      <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.14em] text-ash">
+        {results.length} {results.length === 1 ? t.dir.foundOne : t.dir.foundMany} •{" "}
+        {t.courts[court]} • {activeRegionLabel}
+        {applyRadiusFilter ? ` • ${radius} km ${t.dir.withinKm}` : ""}
+      </p>
 
-        {stateNote && (
-          <ScrollReveal distance={14}>
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-              {stateNote}
-            </p>
-          </ScrollReveal>
-        )}
+      {stateNote && (
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+          {stateNote}
+        </p>
+      )}
 
-        {origin && unplaced > 0 && (
-          <ScrollReveal distance={14}>
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
-              {unplaced} {unplaced === 1 ? t.dir.unplacedOne : t.dir.unplacedMany}
-            </p>
-          </ScrollReveal>
-        )}
+      {applyRadiusFilter && unplaced > 0 && !nearbyMode && (
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
+          {unplaced} {unplaced === 1 ? t.dir.unplacedOne : t.dir.unplacedMany}
+        </p>
+      )}
 
-        {results.length > 0 ? (
-          <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {results.slice(0, shown).map((l, idx) => (
-              <ScrollReveal
-                key={`${court}-${l.id}`}
-                variant="card"
-                distance={24 + (idx % 3) * 8}
-                delay={(idx % 3) * 0.04}
-              >
-                <AdvocateCard lawyer={l} />
-              </ScrollReveal>
-            ))}
-          </div>
-        ) : (
-          <ScrollReveal variant="panel" distance={22} className="mt-6">
-            <div className="glass rounded-2xl p-10 text-center">
-              <p className="display text-2xl">{t.dir.noMatchTitle}</p>
-              <p className="mt-3 text-sm text-ash">{t.dir.noMatchBody}</p>
-              <div className="mt-6 flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="bg-white px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-black transition-opacity hover:opacity-85"
-                >
-                  {t.dir.clearFilters}
-                </button>
-                {state !== "All" && (
-                  <button
-                    type="button"
-                    onClick={() => switchState("All")}
-                    className="border border-white/50 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:bg-white hover:text-black"
-                  >
-                    Show all states ({stateCountsForCourt.All ?? 0})
-                  </button>
-                )}
-                {state !== "All" &&
-                  statesWithMatches
-                    .filter((s) => s !== state)
-                    .map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => switchState(s)}
-                        className="border border-white/30 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white/80 transition-colors hover:border-white hover:text-white"
-                      >
-                        {t.states[s] ?? s} ({stateCountsForCourt[s]})
-                      </button>
-                    ))}
-              </div>
-            </div>
-          </ScrollReveal>
-        )}
-
-        {results.length > shown && (
-          <ScrollReveal variant="panel" distance={18} className="mt-10 text-center">
+      {/* Lawyer Cards */}
+      {results.length > 0 ? (
+        <div id="nearby-lawyers" className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {results.slice(0, shown).map((l, idx) => (
+            <ScrollReveal
+              key={`${court}-${l.id}`}
+              variant="card"
+              distance={20 + (idx % 3) * 6}
+              delay={(idx % 3) * 0.03}
+            >
+              <AdvocateCard lawyer={l} />
+            </ScrollReveal>
+          ))}
+        </div>
+      ) : (
+        <div className="glass mt-6 rounded-2xl p-10 text-center">
+          <p className="display text-2xl">{t.dir.noMatchTitle}</p>
+          <p className="mt-3 text-sm text-ash">{t.dir.noMatchBody}</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
             <button
               type="button"
-              onClick={() => setShown((s) => s + PAGE_SIZE)}
-              className="border border-white/60 px-6 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-white transition-colors hover:bg-white hover:text-black"
+              onClick={clearAll}
+              className="bg-white px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-black transition-opacity hover:opacity-85"
             >
-              {t.dir.showMore} ({results.length - shown} {t.dir.remaining})
+              {t.dir.clearFilters}
             </button>
-          </ScrollReveal>
-        )}
-      </section>
+            {(nearbyMode || state !== "All") && (
+              <button
+                type="button"
+                onClick={() => switchState("All")}
+                className="border border-white/50 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white transition-colors hover:bg-white hover:text-black"
+              >
+                Show all states ({stateCountsForCourt.All ?? 0})
+              </button>
+            )}
+            {state !== "All" &&
+              statesWithMatches
+                .filter((s) => s !== state)
+                .map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => switchState(s)}
+                    className="border border-white/30 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white/80 transition-colors hover:border-white hover:text-white"
+                  >
+                    {t.states[s] ?? s} ({stateCountsForCourt[s]})
+                  </button>
+                ))}
+          </div>
+        </div>
+      )}
+
+      {results.length > shown && (
+        <div className="mt-10 text-center">
+          <button
+            type="button"
+            onClick={() => setShown((s) => s + PAGE_SIZE)}
+            className="border border-white/60 px-6 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-white transition-colors hover:bg-white hover:text-black"
+          >
+            {t.dir.showMore} ({results.length - shown} {t.dir.remaining})
+          </button>
+        </div>
+      )}
+
+      <p className="mt-12 max-w-2xl text-xs leading-relaxed text-white/45">
+        {t.dir.disclaimerPrefix}
+        {SITE.name}
+        {t.dir.disclaimerSuffix}
+      </p>
     </div>
   );
 }

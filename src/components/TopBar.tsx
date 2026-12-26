@@ -10,6 +10,9 @@ export function TopBar() {
   const [locked, setLocked] = useState(false);
 
   useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem("chsr_origin")) setLocked(true);
+    } catch {}
     const onOrigin = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       setLocked(Boolean(detail));
