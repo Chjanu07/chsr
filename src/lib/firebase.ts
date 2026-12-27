@@ -1,19 +1,29 @@
-import { getApp, getApps, initializeApp } from "firebase/app";
-import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
+import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
+import { getFirestore, type Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBmZxBklkE724Jb-RX-5270Fr5lBLYWEIQ",
-  authDomain: "chsr-d51d0.firebaseapp.com",
-  projectId: "chsr-d51d0",
-  storageBucket: "chsr-d51d0.firebasestorage.app",
-  messagingSenderId: "898729096268",
-  appId: "1:898729096268:web:ba46f8ff7ad8268522f0e9",
-  measurementId: "G-4MZ69L2NNF",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "chsr-d51d0",
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const isFirestoreConfigured = Boolean(
+  firebaseConfig.apiKey && firebaseConfig.appId && firebaseConfig.projectId,
+);
 
-export async function initAnalytics(): Promise<Analytics | null> {
-  if (typeof window === "undefined") return null;
-  return (await isSupported()) ? getAnalytics(app) : null;
+let app: FirebaseApp | null = null;
+let db: Firestore | null = null;
+
+export function getDb(): Firestore | null {
+  if (!isFirestoreConfigured) return null;
+  if (!app) {
+    app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+  }
+  if (!db) {
+    db = getFirestore(app);
+  }
+  return db;
 }

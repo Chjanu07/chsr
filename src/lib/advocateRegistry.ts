@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  setDoc,
+  writeBatch,
+} from "firebase/firestore";
 import { ADVOCATES } from "@/data/advocates";
+import { getDb, isFirestoreConfigured } from "@/lib/firebase";
 import type { Lawyer } from "@/types/lawyer";
 
 const STORAGE_KEY = "chsr_live_registry_v1";
@@ -21,8 +30,13 @@ export interface LiveRegistryState {
 
 const DEFAULT_AUDIT: AuditLogEntry[] = [
   { ts: "LIVE", actor: "SYSTEM", action: "Smart Excel & Legal Validation Engine initialized" },
-  { ts: "LIVE", actor: "ADMIN", action: "Firebase Hosting active on chsr-d51d0.web.app" },
-  { ts: "LIVE", actor: "SYSTEM", action: "GPS location gate active on /lawyers directory" },
+  {
+    ts: "LIVE",
+    actor: "SYSTEM",
+    action: isFirestoreConfigured
+      ? "Cloud Firestore global live sync active"
+      : "Local browser sync active (add NEXT_PUBLIC_FIREBASE_* to sync globally)",
+  },
 ];
 
 const EMPTY_STATE: LiveRegistryState = {
@@ -57,7 +71,7 @@ export function readRegistry(): LiveRegistryState {
   }
 }
 
-function writeRegistry(next: LiveRegistryState): void {
+function writeLocalRegistry(next: LiveRegistryState): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -73,7 +87,17 @@ export function addAdvocatesToWebsite(newLawyers: Lawyer[], reason: string): Liv
     hiddenIds: cur.hiddenIds,
     audit: [entry, ...cur.audit].slice(0, 60),
   };
-  writeRegistry(next);
+  writeLocalRegistry(next);
+
+  const db = getDb();
+  if (db) {
+    const batch = writeBatch(db);
+    for (const l of newLawyers) {
+      batch.set(doc(db, "advocates_live", l.id), { ...l, _addedAt: Date.now() });
+    }
+    batch.set(doc(db, "admin_meta", "audit_latest"), entry);
+    void batch.commit().catch((err) => console.error("Firestore batch write failed:", err));
+  }
   return next;
 }
 
@@ -90,7 +114,14 @@ export function removeAddedAdvocate(id: string): LiveRegistryState {
     hiddenIds: cur.hiddenIds.filter((h) => h !== id),
     audit: [entry, ...cur.audit].slice(0, 60),
   };
-  writeRegistry(next);
+  writeLocalRegistry(next);
+
+  const db = getDb();
+  if (db) {
+    void deleteDoc(doc(db, "advocates_live", id)).catch((err) =>
+      console.error("Firestore delete failed:", err),
+    );
+  }
   return next;
 }
 
@@ -108,7 +139,14 @@ export function toggleAdvocateVisibility(id: string, name: string): LiveRegistry
     hiddenIds,
     audit: [entry, ...cur.audit].slice(0, 60),
   };
-  writeRegistry(next);
+  writeLocalRegistry(next);
+
+  const db = getDb();
+  if (db) {
+    void setDoc(doc(db, "admin_meta", "hidden_ids"), { ids: hiddenIds }).catch((err) =>
+      console.error("Firestore hidden_ids update failed:", err),
+    );
+  }
   return next;
 }
 
@@ -116,13 +154,40 @@ export function useLiveRegistry() {
   const [state, setState] = useState<LiveRegistryState>(EMPTY_STATE);
 
   useEffect(() => {
-    const sync = () => setState(readRegistry());
-    sync();
-    window.addEventListener(UPDATE_EVENT, sync);
-    window.addEventListener("storage", sync);
+    const syncLocal = () => setState(readRegistry());
+    syncLocal();
+    window.addEventListener(UPDATE_EVENT, syncLocal);
+    window.addEventListener("storage", syncLocal);
+
+    const db = getDb();
+    let unsubAdv: (() => void) | undefined;
+    let unsubHidden: (() => void) | undefined;
+
+    if (db) {
+      unsubAdv = onSnapshot(
+        collection(db, "advocates_live"),
+        (snap) => {
+          const remoteAdded = snap.docs.map((d) => d.data() as Lawyer);
+          setState((prev) => ({ ...prev, added: remoteAdded }));
+        },
+        (err) => console.error("Firestore advocates_live listener error:", err),
+      );
+
+      unsubHidden = onSnapshot(
+        doc(db, "admin_meta", "hidden_ids"),
+        (snap) => {
+          const ids = snap.exists() && Array.isArray(snap.data()?.ids) ? (snap.data().ids as string[]) : [];
+          setState((prev) => ({ ...prev, hiddenIds: ids }));
+        },
+        (err) => console.error("Firestore hidden_ids listener error:", err),
+      );
+    }
+
     return () => {
-      window.removeEventListener(UPDATE_EVENT, sync);
-      window.removeEventListener("storage", sync);
+      window.removeEventListener(UPDATE_EVENT, syncLocal);
+      window.removeEventListener("storage", syncLocal);
+      unsubAdv?.();
+      unsubHidden?.();
     };
   }, []);
 
@@ -140,6 +205,7 @@ export function useLiveRegistry() {
     addedAdvocates: state.added,
     hiddenIds: state.hiddenIds,
     audit: state.audit,
+    isCloudSynced: isFirestoreConfigured,
   };
 }
 

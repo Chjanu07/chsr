@@ -39,7 +39,7 @@ export function buildLawyerRecord(input: NormalizedAdvocateInput): Lawyer {
   rec["lawyerName"] = input.lawyerName;
   rec["yearsOfPractice"] = Math.max(0, new Date().getFullYear() - input.enrolmentYear);
   rec["enrolmentYear"] = input.enrolmentYear;
-  rec["courtType"] = input.courtName;
+  rec["courtType"] = input.courtTier;
   rec["courtBenchDetail"] = input.courtName;
   rec["enrolmentNumber"] = input.enrolmentNumber;
   rec["locationDistrict"] = input.locationDistrict;

@@ -24,6 +24,7 @@ import type {
 } from "@/types/lawyer";
 import { AdvocateCard } from "@/components/AdvocateCard";
 import { RegionSelector } from "@/components/RegionSelector";
+import { StateScroller } from "@/components/StateScroller";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -636,38 +637,35 @@ export function LawyersDirectory() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {origin && (
-                  <Pill
-                    active={nearbyMode}
-                    onClick={() => {
-                      setNearbyMode(true);
-                      setState("All");
-                      setDistrict("All");
-                      setSort("distance");
-                    }}
-                  >
-                    Near Me ({radius} km)
-                  </Pill>
-                )}
-                <Pill active={!nearbyMode && state === "All"} onClick={() => switchState("All")}>
-                  {t.dir.all} ({stateCountsForCourt.All ?? 0})
-                </Pill>
-                {STATE_NAMES.map((s) => {
-                  const count = stateCountsForCourt[s] ?? 0;
-                  return (
-                    <Pill
-                      key={s}
-                      active={!nearbyMode && state === s}
-                      muted={count === 0}
-                      onClick={() => switchState(s)}
-                    >
-                      {t.states[s] ?? s} ({count})
-                      {gpsState === s ? " •" : ""}
-                    </Pill>
-                  );
-                })}
-              </div>
+              <StateScroller
+                items={[
+                  ...(origin
+                    ? [{ value: "__NEARBY__", label: `Near Me (${radius} km)`, count: results.length, active: nearbyMode }]
+                    : []),
+                  { value: "All", label: t.dir.all, count: stateCountsForCourt.All ?? 0, active: !nearbyMode && state === "All" },
+                  ...STATE_NAMES.map((st) => {
+                    const count = stateCountsForCourt[st] ?? 0;
+                    return {
+                      value: st,
+                      label: t.states[st] ?? st,
+                      count,
+                      active: !nearbyMode && state === st,
+                      isGps: gpsState === st,
+                      soon: count === 0,
+                    };
+                  }),
+                ]}
+                onSelect={(val) => {
+                  if (val === "__NEARBY__") {
+                    setNearbyMode(true);
+                    setState("All");
+                    setDistrict("All");
+                    setSort("distance");
+                  } else {
+                    switchState(val as StateName | "All");
+                  }
+                }}
+              />
 
               {geoMsg && (
                 <p
@@ -856,8 +854,16 @@ export function LawyersDirectory() {
         </div>
       ) : (
         <div className="glass mt-6 rounded-2xl p-10 text-center">
-          <p className="display text-2xl">{t.dir.noMatchTitle}</p>
-          <p className="mt-3 text-sm text-ash">{t.dir.noMatchBody}</p>
+          <p className="display text-2xl">
+            {!nearbyMode && state !== "All" && (stateCountsForCourt[state] ?? 0) === 0
+              ? `${t.states[state] ?? state} — Will be available soon`
+              : t.dir.noMatchTitle}
+          </p>
+          <p className="mt-3 text-sm text-ash">
+            {!nearbyMode && state !== "All" && (stateCountsForCourt[state] ?? 0) === 0
+              ? `Verified advocates for ${t.states[state] ?? state} are currently being onboarded and will appear here automatically as soon as they are added.`
+              : t.dir.noMatchBody}
+          </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <button
               type="button"

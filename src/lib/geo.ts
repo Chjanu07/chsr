@@ -89,9 +89,13 @@ export function practiceLabel(l: Lawyer): string | null {
 
 /** Which court tiers an advocate appears under */
 export function tiersOf(l: Lawyer): CourtTier[] {
-  if (l.courtType === "High Court / Supreme Court") return ["High Court", "Supreme Court"];
-  if (l.courtType === "District Court / High Court") return ["District Court", "High Court"];
-  return [l.courtType];
+  const ct = String(l.courtType ?? "");
+  if (ct === "High Court / Supreme Court") return ["High Court", "Supreme Court"];
+  if (ct === "District Court / High Court") return ["District Court", "High Court"];
+  if (ct === "High Court" || ct === "District Court" || ct === "Supreme Court") return [ct];
+  if (/supreme/i.test(ct)) return ["Supreme Court"];
+  if (/district|sessions|civil|magistrate|family|trial/i.test(ct)) return ["District Court"];
+  return ["High Court"];
 }
 
 /** e.g. "Prayagraj Bench", "Mumbai Principal Seat", "Jabalpur Principal Seat" */

@@ -70,7 +70,7 @@ export function CourtsOverview() {
                   {t.states[cfg.name] ?? cfg.name}
                 </span>
                 <span className="border border-white/25 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-white/75">
-                  {stateCounts[cfg.name] ?? 0}
+                  {(stateCounts[cfg.name] ?? 0) > 0 ? stateCounts[cfg.name] : "AVAILABLE SOON"}
                 </span>
               </div>
 
