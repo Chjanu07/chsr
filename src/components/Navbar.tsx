@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { DynamicSearchBar } from "@/components/DynamicSearchBar";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Clock, Menu, X } from "lucide-react";
@@ -63,6 +64,7 @@ export function Navbar() {
             >
               {t.nav.bookCta}
             </button>
+            <DynamicSearchBar />
             <LanguageSwitcher />
             <button
               type="button"

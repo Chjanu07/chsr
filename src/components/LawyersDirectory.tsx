@@ -90,6 +90,10 @@ export function LawyersDirectory() {
   const [minYears, setMinYears] = useState(0);
   const [district, setDistrict] = useState("All");
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    const qParam = new URLSearchParams(window.location.search).get("q");
+    if (qParam) setQuery(qParam);
+  }, []);
   const [sort, setSort] = useState<"distance" | "experience">("distance");
   const [shown, setShown] = useState(PAGE_SIZE);
 
