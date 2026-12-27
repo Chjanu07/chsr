@@ -209,6 +209,17 @@ export function DynamicSearchBar() {
 
   const go = (href: string) => {
     setOpen(false);
+    const url = new URL(href, window.location.origin);
+    window.dispatchEvent(
+      new CustomEvent("chsr:search-select", {
+        detail: {
+          q: url.searchParams.get("q") ?? "",
+          state: url.searchParams.get("state") ?? "",
+          district: url.searchParams.get("district") ?? "",
+          court: url.searchParams.get("court") ?? "",
+        },
+      }),
+    );
     router.push(href);
   };
 
@@ -238,10 +249,10 @@ export function DynamicSearchBar() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search locations, advocates, states, or courts"
-        className="glass inline-flex items-center gap-2.5 border border-white/20 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/75 transition-colors hover:border-white/60 hover:text-white"
+        className="glass inline-flex items-center gap-2.5 border border-white/25 px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/80 transition-colors hover:border-white hover:text-white"
       >
         <Search size={12} strokeWidth={1.6} />
-        <span className="hidden sm:inline">Search</span>
+        <span>Search name, roll, city…</span>
         <kbd className="hidden border border-white/20 px-1.5 py-0.5 text-[9px] text-white/50 md:inline">
           ⌘K
         </kbd>

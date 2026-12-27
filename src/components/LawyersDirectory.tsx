@@ -16,15 +16,14 @@ import { useLiveAdvocates } from "@/lib/advocateRegistry";
 import { STATE_CONFIGS, STATE_MAP, STATE_NAMES } from "@/data/states";
 import { SITE } from "@/lib/config";
 import { practiceYears, stateOf, tiersOf, withDistance } from "@/lib/geo";
-import type {
-  Coordinates,
+import type {Coordinates,
   CourtFilter,
   LawyerWithDistance,
-  StateName,
-} from "@/types/lawyer";
+  StateName, CourtTier } from "@/types/lawyer";
 import { AdvocateCard } from "@/components/AdvocateCard";
 import { RegionSelector } from "@/components/RegionSelector";
 import { StateScroller } from "@/components/StateScroller";
+import { DynamicSearchBar } from "@/components/DynamicSearchBar";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -91,14 +90,39 @@ export function LawyersDirectory() {
   const [district, setDistrict] = useState("All");
   const [query, setQuery] = useState("");
   useEffect(() => {
+    const applyParams = (qParam: string, stateParam: string, distParam: string, courtParam: string) => {
+      if (stateParam) {
+        setNearbyMode(false);
+        setState(stateParam as StateName);
+      }
+      if (distParam) {
+        setNearbyMode(false);
+        setDistrict(distParam);
+      } else if (stateParam) {
+        setDistrict("All");
+      }
+      if (courtParam) {
+        setCourt(courtParam as CourtTier);
+      }
+      setQuery(qParam);
+    };
+
     const params = new URLSearchParams(window.location.search);
-    const qParam = params.get("q");
-    const distParam = params.get("district");
-    if (qParam) setQuery(qParam);
-    if (distParam) {
-      setNearbyMode(false);
-      setDistrict(distParam);
+    if (params.get("q") || params.get("district")) {
+      applyParams(
+        params.get("q") ?? "",
+        params.get("state") ?? "",
+        params.get("district") ?? "",
+        params.get("court") ?? "",
+      );
     }
+
+    const onSearchSelect = (e: Event) => {
+      const d = (e as CustomEvent<{ q: string; state: string; district: string; court: string }>).detail;
+      if (d) applyParams(d.q, d.state, d.district, d.court);
+    };
+    window.addEventListener("chsr:search-select", onSearchSelect);
+    return () => window.removeEventListener("chsr:search-select", onSearchSelect);
   }, []);
   const [sort, setSort] = useState<"distance" | "experience">("distance");
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -590,7 +614,8 @@ export function LawyersDirectory() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="label-mono">{t.dir.sort}</span>
+          <DynamicSearchBar />
+            <span className="label-mono">{t.dir.sort}</span>
           <Pill active={sort === "experience"} onClick={() => setSort("experience")}>
             {t.dir.experience}
           </Pill>
@@ -762,31 +787,7 @@ export function LawyersDirectory() {
                 </p>
               </div>
 
-              <div className="relative">
-                <Search
-                  size={14}
-                  strokeWidth={1.5}
-                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash"
-                />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t.dir.searchPlaceholder}
-                  aria-label={t.dir.searchPlaceholder}
-                  className="glass w-full py-3 pl-11 pr-10 text-sm text-white outline-none placeholder:text-white/40 focus:border-white/60"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery("")}
-                    aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ash hover:text-white"
-                  >
-                    <X size={14} strokeWidth={1.5} />
-                  </button>
-                )}
-              </div>
+              
             </div>
 
             <div className="grid gap-6 border-t border-hairline pt-6 lg:col-span-2 lg:grid-cols-3">
