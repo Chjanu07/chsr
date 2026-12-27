@@ -91,8 +91,14 @@ export function LawyersDirectory() {
   const [district, setDistrict] = useState("All");
   const [query, setQuery] = useState("");
   useEffect(() => {
-    const qParam = new URLSearchParams(window.location.search).get("q");
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get("q");
+    const distParam = params.get("district");
     if (qParam) setQuery(qParam);
+    if (distParam) {
+      setNearbyMode(false);
+      setDistrict(distParam);
+    }
   }, []);
   const [sort, setSort] = useState<"distance" | "experience">("distance");
   const [shown, setShown] = useState(PAGE_SIZE);

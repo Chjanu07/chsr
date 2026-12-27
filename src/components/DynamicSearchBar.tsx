@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, MapPin, Scale, Search, User, X } from "lucide-react";
+import { ArrowUpRight, Compass, MapPin, Scale, Search, User, X } from "lucide-react";
 import { STATE_CONFIGS } from "@/data/states";
 import { useLiveAdvocates } from "@/lib/advocateRegistry";
 import { practiceLabel, tiersOf } from "@/lib/geo";
 
 interface SearchResultItem {
   id: string;
-  group: "Advocates" | "States & UTs" | "Courts";
+  group: "Locations" | "Advocates" | "States & UTs" | "Courts";
   title: string;
   subtitle: string;
   badge: string;
@@ -53,7 +53,6 @@ export function DynamicSearchBar() {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -76,32 +75,80 @@ export function DynamicSearchBar() {
     }
   }, [open]);
 
-  const stateCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const l of advocates) {
-      map[l.state] = (map[l.state] ?? 0) + 1;
+  const { stateCounts, locations } = useMemo(() => {
+    const sMap: Record<string, number> = {};
+    const locMap = new Map<string, { city: string; label: string; state: string; count: number }>();
+
+    // Seed all configured cities/districts from STATE_CONFIGS
+    for (const s of STATE_CONFIGS) {
+      for (const city of s.cityNames) {
+        const key = `${city.toLowerCase()}::${s.name.toLowerCase()}`;
+        locMap.set(key, {
+          city,
+          label: s.cityLabels?.[city] ?? city,
+          state: s.name,
+          count: 0,
+        });
+      }
     }
-    return map;
+
+    // Tally live advocates by state and locationDistrict
+    for (const l of advocates) {
+      sMap[l.state] = (sMap[l.state] ?? 0) + 1;
+      const dist = l.locationDistrict?.trim();
+      if (dist) {
+        const key = `${dist.toLowerCase()}::${l.state.toLowerCase()}`;
+        const existing = locMap.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          locMap.set(key, { city: dist, label: dist, state: l.state, count: 1 });
+        }
+      }
+    }
+
+    return {
+      stateCounts: sMap,
+      locations: Array.from(locMap.values()),
+    };
   }, [advocates]);
 
   const results = useMemo<SearchResultItem[]>(() => {
     const q = query.trim().toLowerCase();
 
     if (!q) {
-      const topStates: SearchResultItem[] = STATE_CONFIGS.filter(
-        (s) => (stateCounts[s.name] ?? 0) > 0,
-      )
+      const topLocations: SearchResultItem[] = locations
+        .filter((loc) => loc.count > 0)
+        .sort((a, b) => b.count - a.count)
         .slice(0, 4)
-        .map((s) => ({
-          id: `st-${s.code}`,
-          group: "States & UTs",
-          title: s.name,
-          subtitle: s.courtsInfo.highCourtName,
-          badge: `${stateCounts[s.name] ?? 0}`,
-          href: `/lawyers?state=${encodeURIComponent(s.name)}`,
+        .map((loc) => ({
+          id: `loc-${loc.state}-${loc.city}`,
+          group: "Locations",
+          title: loc.label,
+          subtitle: `${loc.state} • City / District`,
+          badge: `${loc.count} LISTED`,
+          href: `/lawyers?state=${encodeURIComponent(loc.state)}&district=${encodeURIComponent(loc.city)}`,
         }));
-      return [...COURT_ITEMS, ...topStates];
+      return [...COURT_ITEMS, ...topLocations];
     }
+
+    const matchedLocations: SearchResultItem[] = locations
+      .filter(
+        (loc) =>
+          loc.city.toLowerCase().includes(q) ||
+          loc.label.toLowerCase().includes(q) ||
+          `${loc.city} ${loc.state}`.toLowerCase().includes(q),
+      )
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6)
+      .map((loc) => ({
+        id: `loc-${loc.state}-${loc.city}`,
+        group: "Locations",
+        title: loc.label,
+        subtitle: `${loc.state} • City / District`,
+        badge: loc.count > 0 ? `${loc.count} LISTED` : "SOON",
+        href: `/lawyers?state=${encodeURIComponent(loc.state)}&district=${encodeURIComponent(loc.city)}`,
+      }));
 
     const matchedAdvocates: SearchResultItem[] = advocates
       .filter((l) => {
@@ -118,7 +165,7 @@ export function DynamicSearchBar() {
           tiers.includes(q)
         );
       })
-      .slice(0, 8)
+      .slice(0, 6)
       .map((l) => ({
         id: `adv-${l.id}`,
         group: "Advocates",
@@ -134,10 +181,9 @@ export function DynamicSearchBar() {
       (s) =>
         s.name.toLowerCase().includes(q) ||
         s.code.toLowerCase() === q ||
-        s.courtsInfo.highCourtName.toLowerCase().includes(q) ||
-        s.cityNames.some((c) => c.toLowerCase().includes(q)),
+        s.courtsInfo.highCourtName.toLowerCase().includes(q),
     )
-      .slice(0, 5)
+      .slice(0, 4)
       .map((s) => {
         const count = stateCounts[s.name] ?? 0;
         return {
@@ -154,8 +200,8 @@ export function DynamicSearchBar() {
       (c) => c.title.toLowerCase().includes(q) || c.subtitle.toLowerCase().includes(q),
     );
 
-    return [...matchedAdvocates, ...matchedStates, ...matchedCourts];
-  }, [advocates, query, stateCounts]);
+    return [...matchedLocations, ...matchedAdvocates, ...matchedStates, ...matchedCourts];
+  }, [advocates, locations, query, stateCounts]);
 
   useEffect(() => {
     setSelectedIdx(0);
@@ -180,6 +226,7 @@ export function DynamicSearchBar() {
   };
 
   const iconFor = (group: SearchResultItem["group"]) => {
+    if (group === "Locations") return Compass;
     if (group === "Advocates") return User;
     if (group === "States & UTs") return MapPin;
     return Scale;
@@ -187,11 +234,10 @@ export function DynamicSearchBar() {
 
   return (
     <>
-      {/* Navbar Trigger Button */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Search advocates, states, or courts"
+        aria-label="Search locations, advocates, states, or courts"
         className="glass inline-flex items-center gap-2.5 border border-white/20 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/75 transition-colors hover:border-white/60 hover:text-white"
       >
         <Search size={12} strokeWidth={1.6} />
@@ -201,7 +247,6 @@ export function DynamicSearchBar() {
         </kbd>
       </button>
 
-      {/* Dynamic Command Palette Overlay */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -222,7 +267,6 @@ export function DynamicSearchBar() {
               onClick={(e) => e.stopPropagation()}
               className="glass flex max-h-[72vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/30 bg-black/95 shadow-2xl"
             >
-              {/* Search Input Header */}
               <div className="flex items-center gap-3 border-b border-hairline px-5 py-4">
                 <Search size={16} strokeWidth={1.6} className="shrink-0 text-white/60" />
                 <input
@@ -231,7 +275,7 @@ export function DynamicSearchBar() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={handleInputKeyDown}
-                  placeholder="Search advocate name, Bar Council no., state, city, or court…"
+                  placeholder="Search city, district, state, advocate name, or Bar Council no.…"
                   className="w-full bg-transparent text-sm text-white placeholder:text-white/40 outline-none"
                 />
                 {query && (
@@ -253,7 +297,6 @@ export function DynamicSearchBar() {
                 </button>
               </div>
 
-              {/* Dynamic Results List */}
               <div className="overflow-y-auto p-2">
                 {results.length === 0 ? (
                   <div className="px-4 py-10 text-center">
@@ -261,7 +304,7 @@ export function DynamicSearchBar() {
                       No matches for &ldquo;{query}&rdquo;
                     </p>
                     <p className="mt-1.5 text-xs text-ash">
-                      Try an advocate name, Bar Council enrolment number (e.g. GJ/…), state, or court tier.
+                      Try a city (e.g. Ahmedabad, Visakhapatnam, Lucknow), state, advocate name, or enrolment number.
                     </p>
                   </div>
                 ) : (
@@ -322,9 +365,10 @@ export function DynamicSearchBar() {
                 )}
               </div>
 
-              {/* Footer Hints */}
               <div className="flex items-center justify-between border-t border-hairline px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/45">
-                <span>{advocates.length} LIVE ADVOCATES • {STATE_CONFIGS.length} STATES</span>
+                <span>
+                  {locations.length} LOCATIONS • {advocates.length} ADVOCATES
+                </span>
                 <span className="hidden sm:inline">↑↓ NAVIGATE • ENTER OPEN</span>
               </div>
             </motion.div>
