@@ -59,7 +59,7 @@ export function Footer() {
             <li><a href="#radar" className="transition-colors hover:text-white">Radar</a></li>
             <li><a href="#courts" className="transition-colors hover:text-white">Courts</a></li>
             <li><a href="#directory" className="transition-colors hover:text-white">Directory</a></li>
-            <li><a href="#tiers" className="transition-colors hover:text-white">Practice tiers</a></li>
+            <li><a href="/practice-tiers" className="transition-colors hover:text-white">Practice tiers</a></li>
           </ul>
         </div>
       </div>

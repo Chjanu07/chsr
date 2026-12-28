@@ -30,7 +30,7 @@ export function Navbar() {
     { label: t.nav.radar, href: "/#radar", active: pathname === "/" },
     { label: t.nav.courts, href: "/courts", active: pathname === "/courts" },
     { label: t.nav.directory, href: "/lawyers", active: pathname === "/lawyers" },
-    { label: t.nav.tiers, href: "/#tiers", active: false },
+    { label: t.nav.tiers, href: "/practice-tiers", active: false },
     { label: t.nav.contact, href: "#contact", active: false },
   ];
 
