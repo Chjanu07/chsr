@@ -29,7 +29,7 @@ export default function LoginPage() {
     try {
       await signInWithUsernameOrEmail(identifier, password);
       const nextParam = new URLSearchParams(window.location.search).get("next");
-      router.push(nextParam && nextParam.startsWith("/") ? nextParam : "/admin");
+      router.push(nextParam && nextParam.startsWith("/") ? nextParam : "/account");
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {
