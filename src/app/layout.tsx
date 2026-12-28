@@ -1,3 +1,4 @@
+import { HelpDeskWidget } from "@/components/HelpDeskWidget";
 import type { Metadata, Viewport } from "next";
 import {
   Inter,
@@ -101,6 +102,7 @@ export default function RootLayout({
             {children}
           </LanguageProvider>
         </AdaptiveFPSProvider>
+              <HelpDeskWidget />
       </body>
     </html>
   );

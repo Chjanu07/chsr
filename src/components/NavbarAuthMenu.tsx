@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LogIn, LogOut, Shield, User } from "lucide-react";
+import { ChevronDown, LifeBuoy, LogIn, LogOut, Shield, User } from "lucide-react";
 import { signOutUser, useAuth } from "@/lib/auth";
 
 export function NavbarAuthMenu() {
@@ -116,6 +116,18 @@ export function NavbarAuthMenu() {
               >
                 <Shield size={13} strokeWidth={1.6} />
                 Admin Console
+              </Link>
+            )}
+
+            {isAdmin && (
+              <Link
+                href="/admin/tickets"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white"
+              >
+                <LifeBuoy size={13} strokeWidth={1.6} />
+                Help Desk Tickets
               </Link>
             )}
 
