@@ -5,6 +5,7 @@ import Link from "next/link";
 import { sendEmailVerification } from "firebase/auth";
 import { LogOut, MailCheck, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { signOutUser, useAuth } from "@/lib/auth";
+import { AdminCommandSearch } from "@/components/AdminCommandSearch";
 
 export function AdminAuthGuard({ children }: { children: ReactNode }) {
   const { user, username, isAdmin, loading } = useAuth();
@@ -152,6 +153,7 @@ export function AdminAuthGuard({ children }: { children: ReactNode }) {
           Logout
         </button>
       </div>
+      <AdminCommandSearch />
       {children}
     </>
   );
