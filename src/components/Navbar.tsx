@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { NavbarAuthMenu } from "@/components/NavbarAuthMenu";
+import { HelpDeskTrigger } from "@/components/HelpDeskTrigger";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Clock, Menu, X } from "lucide-react";
@@ -64,6 +65,7 @@ export function Navbar() {
             >
               {t.nav.bookCta}
             </button>
+            <HelpDeskTrigger />
             <NavbarAuthMenu />
             <LanguageSwitcher />
             <button

@@ -144,9 +144,20 @@ export function HelpDeskWidget() {
     }
   }, [user, email]);
 
-  if (pathname?.startsWith("/admin")) {
-    return null;
-  }
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("chsr:open-helpdesk", onOpen);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("chsr:open-helpdesk", onOpen);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  const isAdminRoute = Boolean(pathname?.startsWith("/admin"));
 
   const resetFlow = () => {
     setStep("categories");
@@ -212,14 +223,17 @@ export function HelpDeskWidget() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+    <div
+      className={`fixed bottom-5 z-[9999] flex flex-col ${
+        isAdminRoute ? "left-5 items-start" : "right-5 items-end"
+      }`}
+    >
       {open && (
         <div
           role="dialog"
           aria-label="CH & SR Help Desk"
-          className="glass mb-3 flex w-[calc(100vw-2.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-white/25 bg-black/95 shadow-2xl backdrop-blur-md"
+          className="glass mb-3 flex w-[calc(100vw-2.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-white/30 bg-black/95 shadow-[0_20px_60px_rgba(0,0,0,0.9)] backdrop-blur-md"
         >
-          {/* Header */}
           <div className="flex items-center justify-between border-b border-hairline px-4 py-3.5">
             <div className="flex items-center gap-2.5">
               {step !== "categories" && step !== "submitted" && step !== "resolved" && (
@@ -257,7 +271,6 @@ export function HelpDeskWidget() {
             </button>
           </div>
 
-          {/* Body */}
           <div className="max-h-[68vh] overflow-y-auto p-4">
             {step === "categories" && (
               <div className="space-y-3">
@@ -292,7 +305,7 @@ export function HelpDeskWidget() {
                 <button
                   type="button"
                   onClick={openEscalate}
-                  className="mt-2 w-full border border-white/25 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/80 transition-colors hover:border-white hover:text-white"
+                  className="mt-2 w-full border border-white/25 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/85 transition-colors hover:border-white hover:text-white"
                 >
                   Didn&apos;t see your topic? Contact Tech Team →
                 </button>
@@ -322,7 +335,7 @@ export function HelpDeskWidget() {
                 <button
                   type="button"
                   onClick={openEscalate}
-                  className="w-full border border-white/25 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/80 transition-colors hover:border-white hover:text-white"
+                  className="w-full border border-white/25 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/85 transition-colors hover:border-white hover:text-white"
                 >
                   None of these match — Contact Tech Team →
                 </button>
@@ -487,15 +500,21 @@ export function HelpDeskWidget() {
         </div>
       )}
 
-      {/* Floating Trigger */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="glass inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/90 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.15em] text-white shadow-xl backdrop-blur-md transition-colors hover:border-white"
+        className="inline-flex items-center gap-2.5 rounded-full border border-white bg-white px-4 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-black shadow-[0_0_28px_rgba(255,255,255,0.28)] transition-transform hover:scale-[1.03] active:scale-[0.98]"
       >
-        {open ? <X size={14} strokeWidth={1.6} /> : <LifeBuoy size={14} strokeWidth={1.6} />}
-        <span>{open ? "Close" : "Help Desk"}</span>
+        {open ? (
+          <X size={14} strokeWidth={2} />
+        ) : (
+          <>
+            <span className="h-2 w-2 animate-pulse rounded-full bg-black" />
+            <LifeBuoy size={14} strokeWidth={2} />
+          </>
+        )}
+        <span>{open ? "Close Desk" : "Help Desk"}</span>
       </button>
     </div>
   );
