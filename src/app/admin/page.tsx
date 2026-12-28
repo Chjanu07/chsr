@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AdminHelixConsole } from "@/components/AdminHelixConsole";
+import { AdminAuthGuard } from "@/components/AdminAuthGuard";
 
 export const metadata: Metadata = {
   title: "Command Helix — CH & SR LLP Admin",
@@ -7,5 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPage() {
-  return <AdminHelixConsole />;
+  return <AdminAuthGuard>
+      <AdminHelixConsole />
+    </AdminAuthGuard>;
 }
